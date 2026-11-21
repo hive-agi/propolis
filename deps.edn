@@ -1,0 +1,10 @@
+{:paths ["src" "resources"]
+ :deps  {org.clojure/clojure {:mvn/version "1.12.3"}
+         metosin/malli       {:mvn/version "0.20.3"}}
+ :aliases
+ {;; clojure -M:test  -> runs every *-test ns under test/
+  :test {:extra-paths ["test" "dev"]
+         :main-opts   ["-m" "interop.test-runner"]}
+  ;; clojure -M:gen   -> regenerates src/interop/a2a/v1/schema.cljc from the vendored proto
+  :gen  {:extra-paths ["dev"]
+         :main-opts   ["-m" "interop.build.a2a-gen"]}}}
