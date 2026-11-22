@@ -1,0 +1,132 @@
+name: release
+
+# Patch-bump and publish when a push to main changes the library, like the
+# rest of the fleet. README / CI / test-only commits do not mint a version.
+# freeze-check still refuses a release that removes or narrows a published name.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'src-sdk/**'
+      - 'resources/**'
+      - 'deps.edn'
+      # version.edn decides what the jar carries (:src-dirs, :publish),
+      # and VERSION is the release floor: both must be able to release.
+      - 'version.edn'
+      - 'VERSION'
+  workflow_dispatch:
+    inputs:
+      level:
+        description: 'Version bump level'
+        required: false
+        default: 'patch'
+        type: choice
+        options: [patch, minor, major]
+
+# One release at a time per branch. Queued runs wait, they are never cancelled:
+# a cancelled run could die between the tag push and the deploy.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Check out the branch TIP, not the commit that fired the event. Two
+      # merges back to back queue two runs; the second must build on top of
+      # the first run's release commit, and a run pinned to its event sha
+      # would push a commit that is behind main.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      # A queued run can find its merge already published by the run before
+      # it (that run released the tip). Releasing again would mint an empty
+      # version, so a push-triggered run stops when no published path changed
+      # since the last release tag reachable from HEAD. A manual dispatch is
+      # an explicit request and always releases.
+      - name: Anything to release
+        id: pending
+        run: |
+          LAST=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$LAST" ] \
+             || ! git diff --quiet "$LAST" HEAD -- src src-sdk resources deps.edn version.edn VERSION; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "nothing published changed since $LAST; not releasing"
+          fi
+
+      - if: steps.pending.outputs.release == 'true'
+        uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+
+      # The freeze gate. Runs BEFORE bump, because a published pom is
+      # immutable: refusing here costs a red run, refusing after deploy is
+      # impossible. Reads ./freeze-policy.edn.
+      - name: Freeze check
+        if: steps.pending.outputs.release == 'true'
+        run: clojure -T:build freeze-check
+
+      # Same reasoning as the freeze gate, for correctness rather than
+      # cadence. This repo has no other workflow, so nothing else stands
+      # between a red commit and an immutable pom.
+      - name: Run tests
+        if: steps.pending.outputs.release == 'true'
+        run: |
+          clojure -M:test
+          clojure -M:sdk:sdk-test:test
+
+      # The release number comes from the tags, not from a commit back to main.
+      # VERSION in the tree is a FLOOR (raise it in a staging PR to open a new
+      # minor line); this run releases patch+1 of max(VERSION, newest v* tag).
+      - name: Resolve release base from tags
+        if: steps.pending.outputs.release == 'true'
+        run: |
+          set -euo pipefail
+          FLOOR=$(tr -d '[:space:]' < VERSION)
+          LAST=$(git tag -l 'v[0-9]*' --sort=-v:refname | head -n1 | sed 's/^v//')
+          BASE=$(printf '%s\n%s\n' "$FLOOR" "${LAST:-$FLOOR}" | sort -V | tail -n1)
+          echo "VERSION floor $FLOOR, newest tag ${LAST:-none}: base $BASE"
+          printf '%s\n' "$BASE" > VERSION
+
+      - name: Bump version
+        if: steps.pending.outputs.release == 'true'
+        # The scheduled run has no inputs and falls back to :patch, so the
+        # quarterly cadence is unchanged.
+        run: |
+          clojure -T:build bump :level :${{ inputs.level || 'patch' }}
+          # A tag that exists but is not on this branch (left behind by an
+          # earlier run that tagged and then failed to push the branch) must
+          # not wedge every later release: step past it. Clojars is immutable,
+          # so reusing the number is never an option anyway.
+          while git rev-parse -q --verify "refs/tags/v$(cat VERSION)" >/dev/null; do
+            echo "::warning::tag v$(cat VERSION) already exists; bumping past it"
+            clojure -T:build bump :level :patch
+          done
+
+      - name: Tag
+        if: steps.pending.outputs.release == 'true'
+        run: |
+          set -euo pipefail
+          VER=$(tr -d '[:space:]' < VERSION)
+          git config user.name  "hive-ci"
+          git config user.email "ci@hive-agi.local"
+          # Tag only, no commit: a version-bump commit on main is one staging
+          # lacks, and it made every next staging->main PR conflict in VERSION.
+          # Annotated, so the next run's tag scan and `git describe` see it.
+          git tag -a "v$VER" -m "release $VER"
+          git push origin "refs/tags/v$VER"
+
+      - name: Deploy
+        if: steps.pending.outputs.release == 'true'
+        env:
+          CLOJARS_USERNAME: ${{ secrets.CLOJARS_USERNAME }}
+          CLOJARS_PASSWORD: ${{ secrets.CLOJARS_DEPLOY_TOKEN }}
+        run: clojure -T:build deploy

@@ -23,6 +23,61 @@ Wire correctness at the JVM boundary belongs to the official SDKs. Codecs to
 and from those SDKs (`propolis.a2a.sdk`, `propolis.acp.sdk`) come later, once
 spikes sp1 and sp2 of plan-interop-03 decide whether to adopt them.
 
+## Install
+
+The cljc core (clojure + malli only):
+
+```clojure
+io.github.hive-agi/propolis {:mvn/version "0.1.0"}
+```
+
+The JVM SDK layer `propolis.a2a.sdk.*` ships in the same jar, but its SDK
+jars are NOT in the pom: a consumer that requires those namespaces opts in by
+adding them itself.
+
+```clojure
+org.a2aproject.sdk/a2a-java-sdk-spec              {:mvn/version "1.5.1.Final"}
+org.a2aproject.sdk/a2a-java-sdk-server-common     {:mvn/version "1.5.1.Final"}
+org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}
+```
+
+## Usage
+
+```clojure
+(require '[propolis.core.content :as content]
+         '[propolis.core.lifecycle :as lifecycle])
+
+(content/->a2a-part (content/text "hello"))     ;=> {:text "hello"}
+(content/->acp-block (content/text "hello"))    ;=> {:type "text", :text "hello"}
+(lifecycle/run-state->task-state :succeeded)    ;=> "TASK_STATE_COMPLETED"
+(lifecycle/run-state->stop-reason :cancelled)   ;=> "cancelled"
+(lifecycle/stop-reason->run-state "max_tokens") ;=> :failed
+```
+
+Runnable examples, each with a test that runs it:
+
+| example | run |
+|---|---|
+| (a) content on both wires | `clojure -M:examples -m propolis.examples.a2a-data` |
+| (c) one run outcome, both protocols | `clojure -M:examples -m propolis.examples.run-outcome` |
+| (b) codec round trip over a2a-java | `clojure -M:sdk:examples-sdk -m propolis.examples.codec-round-trip` |
+| (d) in-process `DefaultRequestHandler` over port values | `clojure -M:sdk:examples-sdk -m propolis.examples.sdk-handler` |
+
+## Stability
+
+Additive only. Between releases a published namespace, var, schema, protocol
+or table row may be added but never removed, renamed or narrowed.
+`freeze-policy.edn` states this and `clojure -T:build freeze-check` enforces
+it before every release. A deliberate break needs a `BREAKING-CHANGE:` marker
+and a new minor line.
+
+## Release
+
+Releases are cut by CI (`.github/workflows/release.yml`) on a push to `main`
+that changes `src/`, `src-sdk/`, `resources/`, `deps.edn`, `version.edn` or
+`VERSION`. The release is patch+1 of max(`VERSION`, newest `v*` tag). `VERSION`
+is 0.0.9, so the first release is 0.1.0. Nobody tags or deploys by hand.
+
 ## Namespace map
 
 | ns | what |

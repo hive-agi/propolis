@@ -12,8 +12,10 @@
          :main-opts   ["-m" "propolis.test-runner"]}
 
   ;; Runnable examples: clojure -M:examples -m propolis.examples.a2a-data
-  ;; (the SDK ones also need :sdk: clojure -M:sdk:examples -m propolis.examples.sdk-handler)
+  ;; The SDK ones live apart so the core suite never loads a2a-java:
+  ;; clojure -M:sdk:examples-sdk -m propolis.examples.sdk-handler
   :examples {:extra-paths ["examples"]}
+  :examples-sdk {:extra-paths ["examples-sdk"]}
 
   ;; Clojars publishing via hive-build. version = ./VERSION, coordinates = ./version.edn.
   :build {:deps       {io.github.hive-agi/hive-build {:mvn/version "0.3.3"}}
@@ -27,7 +29,7 @@
                       org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}}}
 
   ;; clojure -M:sdk:sdk-test:test -> core tests plus the SDK codec/adapter tests
-  :sdk-test {:extra-paths ["test-sdk"]
+  :sdk-test {:extra-paths ["test-sdk" "examples-sdk"]
              :extra-deps  {org.slf4j/slf4j-nop {:mvn/version "2.0.17"}}}
 
   ;; one dev REPL: clojure -M:sdk:sdk-test:test:nrepl
