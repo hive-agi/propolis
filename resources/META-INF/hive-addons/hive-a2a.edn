@@ -1,0 +1,18 @@
+{:addon/id           "hive.a2a"
+ :addon/kind         :addon
+ :addon/type         :native
+ :addon/init-ns      "hive-a2a.addon"
+ :addon/init-fn      "addon-ctor"
+ ;; :a2a/host               bind address (default "127.0.0.1"; tailnet later)
+ ;; :a2a/port               bind port (default 0: any free port)
+ ;; :a2a/public-url         base URL for the card (default http://host:port)
+ ;; :a2a/allow              client addresses admitted (default loopback; "*" = any)
+ ;; :a2a/bearer-token-env   env var holding the bearer token
+ ;; :a2a/mode               :stub forces stub mode (TCK); default run-control
+ ;; A non-loopback bind without a bearer token is refused.
+ :addon/config       {}
+ :addon/capabilities #{:tools :health-reporting}
+ :addon/description  "Serves hive agents over the A2A v1 JSON-RPC standard through the official a2a-java SDK: a message becomes a hive run, its turns stream back as artifacts."
+ :addon/license      "MIT"
+ :addon/maturity     :experimental
+ :addon/trust-class  :foss}
