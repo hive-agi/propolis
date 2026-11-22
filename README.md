@@ -1,4 +1,4 @@
-# agent-interop-contracts
+# agentic-protocols
 
 A small, protocol-neutral Clojure kernel for agent interoperability over
 **A2A 1.0** (Agent2Agent) and **ACP v1** (Agent Client Protocol). It is pure
