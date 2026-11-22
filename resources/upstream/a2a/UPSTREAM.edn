@@ -1,8 +1,0 @@
-{:spec         "A2A"
- :spec-version "1.0.0"
- :tag          "v1.0.1"
- :commit       "3303592588e388e62e0f69f701af531d2f4e3991"
- :url          "https://raw.githubusercontent.com/a2aproject/A2A/v1.0.1/specification/a2a.proto"
- :sha256       "e195bf96ab630c69797851970203e1b2b6b19528f2e9803b7d904b91a5104016"
- :header-lines 21
- :license      "Apache-2.0"}

@@ -1,58 +1,78 @@
 (ns interop.a2a.v1.ports
-  "Role-sized A2A 1.0 server ports (ISP). One protocol per capability, so an
-  implementation holds only the ports it serves and the card flags are derived
-  from what it satisfies (interop.a2a.v1.card/capabilities).
+  "Role-sized A2A 1.0 ports (std01 section 3.4). One protocol per capability.
+  The card's capability flags derive from them: streaming from IA2AStreamer,
+  pushNotifications from IA2APushConfigs, extendedAgentCard from IA2AExtendedCard.
 
   Contract for every method:
-  - `req` is a decoded request map that validates against the named
-    lf.a2a.v1 request schema (camelCase keyword keys).
-  - The return is plain data: the response value, or an error map built with
-    interop.a2a.v1.errors/error. No exceptions and no Result type cross this seam.
+  - `req` is a decoded request map with the wire's camelCase keyword keys,
+    shaped like the named lf.a2a.v1 request message.
+  - The return is plain data: the response map, or an error value from
+    interop.core.errors/error (:a2a/task-not-found ...). Nothing throws.
   - No transport: `emit!` is a plain function of one StreamResponse map.
 
-  This ns ships no implementations.")
+  This ns ships no implementations; the SDK adapters (later) and hive-a2a do.")
 
-(defprotocol IAgentDescriptor
-  "Who the agent is and how it is reached."
-  (descriptor [this]
-    "Return the public AgentCard map (lf.a2a.v1/AgentCard), served at
-    /.well-known/agent-card.json. Capability flags in it should come from
-    interop.a2a.v1.card/capabilities so they never claim an unimplemented port."))
+;; ---------------------------------------------------------------------------
+;; Server side: what an A2A agent implements
 
 (defprotocol IA2AMessageSender
-  "SendMessage (spec 3.1.1)."
+  "SendMessage (spec 3.1.1; a2a-tck CORE-SEND-*)."
   (send-message [this req]
-    "req: lf.a2a.v1/SendMessageRequest. Return a lf.a2a.v1/SendMessageResponse
-    ({:task Task} or {:message Message}), or an error: TaskNotFound for an
-    unknown message.taskId, UnsupportedOperation when that task is terminal,
-    ContentTypeNotSupported for a part media type the agent refuses."))
-
-(defprotocol IA2ATaskReader
-  "GetTask and ListTasks (spec 3.1.3, 3.1.4)."
-  (get-task [this req]
-    "req: lf.a2a.v1/GetTaskRequest. Return the lf.a2a.v1/Task, trimmed to
-    historyLength when set, or TaskNotFound. Never fabricate a task for an
-    unknown id.")
-  (list-tasks [this req]
-    "req: lf.a2a.v1/ListTasksRequest. Return a lf.a2a.v1/ListTasksResponse;
-    nextPageToken is \"\" on the last page."))
-
-(defprotocol IA2ATaskCanceller
-  "CancelTask (spec 3.1.5)."
-  (cancel-task [this req]
-    "req: lf.a2a.v1/CancelTaskRequest. Return the Task in (or moving to)
-    TASK_STATE_CANCELED, TaskNotFound, or TaskNotCancelable for a terminal task.
-    Cancels the task; it does not tear down the agent."))
+    "req: SendMessageRequest. Return a SendMessageResponse ({:task Task} or
+    {:message Message}) or an error: TaskNotFound for an unknown message.taskId,
+    UnsupportedOperation when that task is terminal, ContentTypeNotSupported for
+    a part media type the agent refuses."))
 
 (defprotocol IA2AStreamer
-  "SendStreamingMessage and SubscribeToTask (spec 3.1.2, 3.1.6). Satisfying it
-  is what makes capabilities.streaming true."
+  "SendStreamingMessage and SubscribeToTask (spec 3.1.2, 3.1.6; CORE-STREAM-*,
+  STREAM-SUB-*)."
   (send-streaming [this req emit!]
-    "req: lf.a2a.v1/SendMessageRequest. Call (emit! stream-response) for each
-    lf.a2a.v1/StreamResponse: either exactly one {:message ..}, or a {:task ..}
-    followed by statusUpdate/artifactUpdate events, ending at a terminal state.
-    Return a handle the adapter may use to stop the stream, or an error map.")
+    "req: SendMessageRequest. Call (emit! stream-response) per StreamResponse:
+    exactly one {:message ..}, or a {:task ..} followed by statusUpdate /
+    artifactUpdate events, closing at a terminal state. Return a stop handle
+    or an error value.")
   (subscribe-task [this req emit!]
-    "req: lf.a2a.v1/SubscribeToTaskRequest. Stream updates of a non-terminal
-    task through emit!. Return a handle, TaskNotFound, or UnsupportedOperation
-    when the task is already terminal."))
+    "req: SubscribeToTaskRequest. The first event is the Task. Return a handle,
+    TaskNotFound, or UnsupportedOperation when the task is already terminal."))
+
+(defprotocol IA2ATaskReader
+  "GetTask and ListTasks (spec 3.1.3, 3.1.4; CORE-GET-*, CORE-LIST-*)."
+  (get-task [this req]
+    "req: GetTaskRequest. Return the Task, history trimmed to historyLength,
+    or TaskNotFound. Never fabricate a task for an unknown id.")
+  (list-tasks [this req]
+    "req: ListTasksRequest. Return a ListTasksResponse; nextPageToken is always
+    present and \"\" on the last page."))
+
+(defprotocol IA2ATaskCanceller
+  "CancelTask (spec 3.1.5; CORE-CANCEL-*)."
+  (cancel-task [this req]
+    "req: CancelTaskRequest. Return the Task moving to TASK_STATE_CANCELED,
+    TaskNotFound, or TaskNotCancelable for a terminal task. Cancels the task;
+    never tears down the agent."))
+
+(defprotocol IA2APushConfigs
+  "Push notification config CRUD (spec 3.1.7-3.1.10; PUSH-*)."
+  (create-push-config [this cfg] "cfg: TaskPushNotificationConfig. Return the stored config.")
+  (get-push-config [this req] "req: GetTaskPushNotificationConfigRequest. Return the config or an error.")
+  (list-push-configs [this req] "req: ListTaskPushNotificationConfigsRequest. Return the response map.")
+  (delete-push-config [this req] "req: DeleteTaskPushNotificationConfigRequest. Idempotent; return {}."))
+
+(defprotocol IA2AExtendedCard
+  "GetExtendedAgentCard (spec 3.1.11)."
+  (extended-card [this auth-ctx]
+    "Return the extended AgentCard for an authenticated caller, or
+    ExtendedAgentCardNotConfigured."))
+
+;; ---------------------------------------------------------------------------
+;; Client side: what hive uses to talk to a foreign agent
+
+(defprotocol IA2ARemote
+  "A foreign A2A agent, reached over one of its supportedInterfaces."
+  (fetch-card [this url] "Return the AgentCard at `url` (a well-known card URL) or an error value.")
+  (call [this iface op req] "Unary call of `op` (e.g. \"SendMessage\") on AgentInterface `iface`. Return the response or an error value.")
+  (stream [this iface op req emit!] "Streaming call; emit! receives each StreamResponse. Return a stop handle or an error value."))
+
+(defprotocol IA2APushReceiver
+  "Webhook sink for push notifications."
+  (on-push [this stream-response] "Receive one StreamResponse delivered to a webhook. Return nil or an error value."))
