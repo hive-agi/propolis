@@ -41,7 +41,8 @@
            (org.a2aproject.sdk.server.util.sse SseFormatter)
            (org.a2aproject.sdk.spec A2AError AgentCard TransportProtocol JSONParseError
                                     InvalidParamsError MethodNotFoundError InvalidRequestError
-                                    UnsupportedOperationError ContentTypeNotSupportedError)
+                                    UnsupportedOperationError ContentTypeNotSupportedError
+                                    MessageSendParams TaskIdParams)
            (org.a2aproject.sdk.grpc.utils JSONRPCUtils ProtoUtils$ToProto)
            (org.a2aproject.sdk.jsonrpc.common.json JsonUtil IdJsonMappingException
                                                    InvalidParamsJsonMappingException
@@ -223,8 +224,8 @@
 (defn- streaming [^JSONRPCHandler h req ctx]
   (try
     (if (instance? SendStreamingMessageRequest req)
-      (.authorizeTaskAccess h (.taskId (.message (.getParams ^SendStreamingMessageRequest req))) ctx TaskOperation/MESSAGE_SEND_STREAM)
-      (.authorizeTaskAccess h (.id (.getParams ^SubscribeToTaskRequest req)) ctx TaskOperation/SUBSCRIBE_TO_TASK))
+      (.authorizeTaskAccess h (.taskId (.message ^MessageSendParams (.getParams ^SendStreamingMessageRequest req))) ctx TaskOperation/MESSAGE_SEND_STREAM)
+      (.authorizeTaskAccess h (.id ^TaskIdParams (.getParams ^SubscribeToTaskRequest req)) ctx TaskOperation/SUBSCRIBE_TO_TASK))
     (let [pub (if (instance? SendStreamingMessageRequest req)
                 (.onMessageSendStream h req ctx)
                 (.onSubscribeToTask h req ctx))]
