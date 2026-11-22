@@ -1,0 +1,34 @@
+{"[:card :push :reader :streamer]"
+ {:streaming true, :pushNotifications true, :extendedAgentCard true},
+ "[:card :push :reader]"
+ {:streaming false, :pushNotifications true, :extendedAgentCard true},
+ "[:card :push :streamer]"
+ {:streaming true, :pushNotifications true, :extendedAgentCard true},
+ "[:card :push]"
+ {:streaming false, :pushNotifications true, :extendedAgentCard true},
+ "[:card :reader :streamer]"
+ {:streaming true, :pushNotifications false, :extendedAgentCard true},
+ "[:card :reader]"
+ {:streaming false, :pushNotifications false, :extendedAgentCard true},
+ "[:card :streamer]"
+ {:streaming true, :pushNotifications false, :extendedAgentCard true},
+ "[:card]"
+ {:streaming false, :pushNotifications false, :extendedAgentCard true},
+ "[:push :reader :streamer]"
+ {:streaming true, :pushNotifications true, :extendedAgentCard false},
+ "[:push :reader]"
+ {:streaming false, :pushNotifications true, :extendedAgentCard false},
+ "[:push :streamer]"
+ {:streaming true, :pushNotifications true, :extendedAgentCard false},
+ "[:push]"
+ {:streaming false, :pushNotifications true, :extendedAgentCard false},
+ "[:reader :streamer]"
+ {:streaming true, :pushNotifications false, :extendedAgentCard false},
+ "[:reader]"
+ {:streaming false,
+  :pushNotifications false,
+  :extendedAgentCard false},
+ "[:streamer]"
+ {:streaming true, :pushNotifications false, :extendedAgentCard false},
+ "[]"
+ {:streaming false, :pushNotifications false, :extendedAgentCard false}}

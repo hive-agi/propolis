@@ -20,7 +20,7 @@
 (defn- impl-of [protos]
   (let [t (eval `(defrecord ~(gensym "Impl") []))]
     (doseq [p protos] (extend t p {}))
-    ((.getMethod ^Class t "create" (into-array Class [clojure.lang.IPersistentMap])) nil {})))
+    (clojure.lang.Reflector/invokeStaticMethod ^Class t "create" (object-array [{}]))))
 
 (def a2a-ports {:streamer a2a/IA2AStreamer :push a2a/IA2APushConfigs :card a2a/IA2AExtendedCard
                 :reader a2a/IA2ATaskReader})

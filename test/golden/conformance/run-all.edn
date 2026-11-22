@@ -1,0 +1,11 @@
+{"empty" {:pass 0, :fail 0, :failures []},
+ "official" {:pass 20, :fail 0, :failures []},
+ "one broken"
+ {:pass 0,
+  :fail 1,
+  :failures
+  [{:id "IC-A2A-001",
+    :pins "CORE-SEND-002",
+    :pass? false,
+    :expected :no,
+    :actual -32004}]}}

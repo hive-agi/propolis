@@ -26,8 +26,7 @@
   (is (= (count catalog/a2a-requirements) (count catalog/a2a-by-id)))
   (is (= (count catalog/acp-requirements) (count catalog/acp-by-id))))
 
-(deftrifecta official-ids (fn [_] all-ids)
-  {:golden-path "test/golden/conformance/official-ids.edn" :golden-expr all-ids})
+(golden/deftest-golden official-ids-golden "test/golden/conformance/official-ids.edn" all-ids)
 
 ;; ---------------------------------------------------------------------------
 ;; requirement / known-id?

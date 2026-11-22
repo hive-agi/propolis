@@ -1,0 +1,27 @@
+{"a2a"
+ {:id "CORE-SEND-001",
+  :section "3.1.1",
+  :level :must,
+  :group :core-operations,
+  :title "SendMessage returns Task or Message"},
+ "a2a should"
+ {:id "CORE-HIST-001",
+  :section "3.2.4",
+  :level :should,
+  :group :core-operations,
+  :title "historyLength=0 omits history from response"},
+ "acp capability"
+ {:id "ACP-LOAD-001",
+  :tier :capability,
+  :capability "loadSession",
+  :text
+  "session/load with a valid sessionId, cwd, and mcpServers succeeds with a schema-valid LoadSessionResponse obje"},
+ "acp mandatory"
+ {:id "ACP-CANCEL-001",
+  :tier :mandatory,
+  :capability nil,
+  :text
+  "After session/cancel during an in-flight session/prompt, the prompt request resolves with a successful result "},
+ "lowercase" nil,
+ "nil" nil,
+ "unknown" nil}

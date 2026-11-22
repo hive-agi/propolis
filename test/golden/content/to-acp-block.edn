@@ -1,0 +1,25 @@
+{"audio" {:type "audio", :data "YXU=", :mimeType "audio/wav"},
+ "data" #:propolis{:unsupported :data},
+ "data with media" #:propolis{:unsupported :data},
+ "file bytes" #:propolis{:unsupported :file},
+ "file bytes named" #:propolis{:unsupported :file},
+ "file uri"
+ {:type "resource_link",
+  :uri "https://x/a.pdf",
+  :name "https://x/a.pdf",
+  :mimeType "application/pdf"},
+ "file uri bare"
+ {:type "resource_link",
+  :uri "https://x/a.pdf",
+  :name "https://x/a.pdf"},
+ "file uri named" {:type "resource_link", :uri "file:///a", :name "a"},
+ "image" {:type "image", :data "aW1n", :mimeType "image/png"},
+ "resource" #:propolis{:unsupported :resource},
+ "resource-link" {:type "resource_link", :uri "file:///r", :name "r"},
+ "resource-link bare"
+ {:type "resource_link", :uri "file:///r", :name "file:///r"},
+ "resource-link no name"
+ {:type "resource_link", :uri "file:///r", :name "f"},
+ "text" {:type "text", :text "hi"},
+ "text with common" {:type "text", :text "hi"},
+ "unknown kind" #:propolis{:unsupported :video}}
