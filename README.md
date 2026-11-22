@@ -47,11 +47,29 @@ camelCase keyword keys. It returns either the response map or an
 `interop.core.errors/error` value. No exceptions and no Result type cross the
 seam; hive adapters lift these values into their own Result types at the edge.
 
+## JVM SDK layer (`:sdk` alias)
+
+`src-sdk/` holds `interop.a2a.sdk.*`, which builds on a2a-java 1.5.1.Final
+(spec, server-common, transport-jsonrpc). It is reachable only through the
+`:sdk` alias, so a consumer of the cljc core never pulls the SDK:
+`clojure -Spath` lists no `org.a2aproject` jar.
+
+| ns | what |
+|---|---|
+| `interop.a2a.sdk.codec` | pure codecs between A2A 1.0 wire maps and `org.a2aproject.sdk.spec` records (Message, Text/File/Data Part, Task, TaskStatus, Artifact, AgentCard, TaskStatusUpdateEvent, TaskArtifactUpdateEvent), built only through the SDK's builders; the ns doc lists the normalisations |
+| `interop.a2a.sdk.adapter` | `agent-executor`: `IA2AExecutor` (+ `IA2ATaskCanceller`) -> `AgentExecutor`; `task-store`: `IA2ATaskReader` + `IA2ATaskWriter` -> `TaskStore` + `TaskStateProvider`; `->a2a-error`: error value -> SDK `A2AError` |
+
 ## Tests
 
 ```
-clojure -M:test
+clojure -M:test                 # core only, no SDK on the classpath
+clojure -M:sdk:sdk-test:test    # core + SDK codec/adapter tests
 ```
+
+The SDK tests use the real SDK as the oracle. Their property tests send
+malli-generated maps through the SDK builders and the SDK's JSON-RPC
+ProtoJSON (`JSONRPCUtils`, `ProtoUtils`, `JsonUtil`) and back again. The
+adapter tests drive a real `DefaultRequestHandler`.
 
 The suite finds every `*-test` ns under `test/`. Three test namespaces cover:
 - the core tables and projections;

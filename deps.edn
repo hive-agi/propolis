@@ -2,6 +2,22 @@
  :deps  {org.clojure/clojure {:mvn/version "1.12.3"}
          metosin/malli       {:mvn/version "0.20.3"}}
  :aliases
- {;; clojure -M:test  -> runs every *-test ns under test/
+ {;; clojure -M:test  -> runs every *-test ns under test/ (core only, no SDK)
   :test {:extra-paths ["test"]
-         :main-opts   ["-m" "interop.test-runner"]}}}
+         :extra-deps  {org.clojure/test.check {:mvn/version "1.1.1"}}
+         :main-opts   ["-m" "interop.test-runner"]}
+
+  ;; JVM-only SDK layer: interop.a2a.sdk.* over a2a-java 1.5.1.Final.
+  ;; A consumer of the cljc core never sees these jars unless it opts in.
+  :sdk {:extra-paths ["src-sdk"]
+        :extra-deps  {org.a2aproject.sdk/a2a-java-sdk-spec              {:mvn/version "1.5.1.Final"}
+                      org.a2aproject.sdk/a2a-java-sdk-server-common     {:mvn/version "1.5.1.Final"}
+                      org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}}}
+
+  ;; clojure -M:sdk:sdk-test:test -> core tests plus the SDK codec/adapter tests
+  :sdk-test {:extra-paths ["test-sdk"]
+             :extra-deps  {org.slf4j/slf4j-nop {:mvn/version "2.0.17"}}}
+
+  ;; one dev REPL: clojure -M:sdk:sdk-test:test:nrepl
+  :nrepl {:extra-deps {nrepl/nrepl {:mvn/version "1.3.1"}}
+          :main-opts  ["-m" "nrepl.cmdline" "--bind" "127.0.0.1"]}}}

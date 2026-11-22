@@ -5,16 +5,25 @@
             [clojure.string :as str]
             [clojure.test :as t]))
 
+(defn- test-roots
+  "test/ always; test-sdk/ only when it is on the classpath (the :sdk-test
+  alias), so the core suite never needs the SDK jars."
+  []
+  (let [cp (set (str/split (System/getProperty "java.class.path") #":"))]
+    (filterv #(or (= "test" %) (contains? cp %)) ["test" "test-sdk"])))
+
 (defn- test-nses []
-  (->> (file-seq (io/file "test"))
-       (map str)
-       (filter #(re-find #"_test\.clj[c]?$" %))
-       (map #(-> %
-                 (str/replace #"^test/" "")
-                 (str/replace #"\.clj[c]?$" "")
-                 (str/replace "/" ".")
-                 (str/replace "_" "-")
-                 symbol))
+  (->> (test-roots)
+       (mapcat (fn [root]
+                 (->> (file-seq (io/file root))
+                      (map str)
+                      (filter #(re-find #"_test\.clj[c]?$" %))
+                      (map #(-> %
+                                (str/replace (re-pattern (str "^" root "/")) "")
+                                (str/replace #"\.clj[c]?$" "")
+                                (str/replace "/" ".")
+                                (str/replace "_" "-")
+                                symbol)))))
        sort))
 
 (defn -main [& _]

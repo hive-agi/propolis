@@ -51,6 +51,27 @@
     TaskNotFound, or TaskNotCancelable for a terminal task. Cancels the task;
     never tears down the agent."))
 
+(defprotocol IA2AExecutor
+  "The agent's work loop in the shape an SDK request handler drives it (plan
+  interop-03 s2: AgentExecutor <- IA2AExecutor). The handler owns ids, the task
+  store and the event queue; the executor does the work and emits."
+  (execute [this ctx emit!]
+    "ctx: {:taskId :contextId :message Message :task Task? :configuration
+    SendMessageConfiguration? :metadata?}; the handler has assigned the ids.
+    Call (emit! stream-response) per StreamResponse: {:message ..} for a direct
+    reply, or {:statusUpdate ..} and {:artifactUpdate ..} for task work, where
+    taskId and contextId may be left out (they default to ctx's). Return nil
+    or an error value (UnsupportedOperation, ContentTypeNotSupported ...).
+    Cancelling is IA2ATaskCanceller."))
+
+(defprotocol IA2ATaskWriter
+  "Task persistence a request handler needs besides IA2ATaskReader (a2a-java
+  TaskStore save and delete). Together the two are the task-store role."
+  (save-task [this task]
+    "task: Task. Upsert by :id. Return nil or an error value.")
+  (delete-task [this req]
+    "req: {:id task-id}. Idempotent; return nil or an error value."))
+
 (defprotocol IA2APushConfigs
   "Push notification config CRUD (spec 3.1.7-3.1.10; PUSH-*)."
   (create-push-config [this cfg] "cfg: TaskPushNotificationConfig. Return the stored config.")
