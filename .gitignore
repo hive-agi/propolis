@@ -3,4 +3,5 @@
 target/
 .clj-kondo/.cache/
 .lsp/
-reports/
+reports/*
+!reports/must-jsonrpc/
