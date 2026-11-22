@@ -80,3 +80,10 @@
   "Error value + request id -> JSON-RPC error response."
   [id err]
   (jsonrpc/error-response id err))
+
+(defn ->error-object
+  "Error value -> the bare JSON-RPC error object {:code :message :data?}, with
+  no :propolis/error key: the twin of ->jsonrpc for callers that build the
+  envelope themselves (an SDK error, an ACP response written by hand)."
+  [err]
+  (select-keys err [:code :message :data]))
