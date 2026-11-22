@@ -1,0 +1,10 @@
+{"a2a info"
+ {:code -32009,
+  :message "The requested A2A version is not supported",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "VERSION_NOT_SUPPORTED",
+    :domain "a2a-protocol.org"}]},
+ "bare" {:code 1, :message "m"},
+ "nil data" {:code -32603, :message "m"},
+ "no data" {:code -32603, :message "Internal error"}}

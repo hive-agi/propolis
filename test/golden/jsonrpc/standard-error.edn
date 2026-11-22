@@ -1,0 +1,9 @@
+{":jsonrpc/internal-error" {:code -32603, :message "Internal error"},
+ ":jsonrpc/invalid-params" {:code -32602, :message "Invalid params"},
+ ":jsonrpc/invalid-request" {:code -32600, :message "Invalid Request"},
+ ":jsonrpc/method-not-found"
+ {:code -32601, :message "Method not found"},
+ ":jsonrpc/parse-error" {:code -32700, :message "Parse error"},
+ "nil data" {:code -32603, :message "Internal error"},
+ "with data"
+ {:code -32602, :message "Invalid params", :data {:field "x"}}}

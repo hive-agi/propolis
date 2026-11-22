@@ -84,6 +84,8 @@
 (defn ->error-object
   "Error value -> the bare JSON-RPC error object {:code :message :data?}, with
   no :propolis/error key: the twin of ->jsonrpc for callers that build the
-  envelope themselves (an SDK error, an ACP response written by hand)."
+  envelope themselves (an SDK error, an ACP response written by hand). :data
+  is omitted when nil (JSON-RPC 2.0: it may be omitted), never sent as null."
   [err]
-  (select-keys err [:code :message :data]))
+  (cond-> (select-keys err [:code :message])
+    (some? (:data err)) (assoc :data (:data err))))

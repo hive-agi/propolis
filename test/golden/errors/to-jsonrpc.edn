@@ -1,0 +1,18 @@
+{"id 7 task-not-found"
+ {:jsonrpc "2.0",
+  :id 7,
+  :error
+  {:code -32001,
+   :message "Task not found",
+   :data
+   [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+     :reason "TASK_NOT_FOUND",
+     :domain "a2a-protocol.org"}]}},
+ "nil id parse"
+ {:jsonrpc "2.0",
+  :id nil,
+  :error {:code -32700, :message "Parse error"}},
+ "string id with data"
+ {:jsonrpc "2.0",
+  :id "a",
+  :error {:code -32602, :message "Invalid params", :data [1]}}}
