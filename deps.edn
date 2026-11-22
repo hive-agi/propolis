@@ -5,9 +5,9 @@
  {;; clojure -M:test  -> runs every *-test ns under test/ (core only, no SDK)
   :test {:extra-paths ["test"]
          :extra-deps  {org.clojure/test.check {:mvn/version "1.1.1"}}
-         :main-opts   ["-m" "interop.test-runner"]}
+         :main-opts   ["-m" "propolis.test-runner"]}
 
-  ;; JVM-only SDK layer: interop.a2a.sdk.* over a2a-java 1.5.1.Final.
+  ;; JVM-only SDK layer: propolis.a2a.sdk.* over a2a-java 1.5.1.Final.
   ;; A consumer of the cljc core never sees these jars unless it opts in.
   :sdk {:extra-paths ["src-sdk"]
         :extra-deps  {org.a2aproject.sdk/a2a-java-sdk-spec              {:mvn/version "1.5.1.Final"}

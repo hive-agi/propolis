@@ -1,11 +1,11 @@
-agentic-protocols
+propolis
 Copyright (c) 2026 Pedro Gomes Branquinho (BuddhiLW) and hive-agi contributors.
 Licensed under the MIT License (see LICENSE).
 
 This package is written from the public specifications. It contains no code
 copied from any SDK or from hive-mcp.
 
-resources/interop/conformance/tck-requirements.edn lists requirement ids,
+resources/propolis/conformance/tck-requirements.edn lists requirement ids,
 levels and short summaries taken from two conformance kits, so our cases can
 name the official requirement they pin:
 
