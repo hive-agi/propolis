@@ -20,12 +20,22 @@
     SDK's Unknown* record: its members come back with keyword keys at the
     top level and string keys below.
   - SessionCapabilities members are presence flags: any value decodes as {}.
+  - AgentCapabilities is built through AgentCapabilities/builder, which fills
+    the baseline: an absent loadSession decodes as false, an absent
+    mcpCapabilities as {:http false :sse false} and an absent
+    promptCapabilities as {:image false :audio false :embeddedContext false}.
+  - Methods with no hand codec here (session/load, session/resume,
+    session/list, session/close, session/delete, session/set_mode,
+    session/set_config_option, authenticate, logout) cross through
+    `record->map` / `map->record`, i.e. the SDK's own AcpJsonMapper
+    convertValue: every key comes back a keyword, _meta included.
 
   Errors: an encode of an invalid map throws. `encode` wraps any `->x` and
   returns a propolis.core.errors value (-32602) instead, for the edge."
   (:require [propolis.core.errors :as errors])
   (:import (java.util ArrayList HashMap LinkedHashMap List Map)
            (com.agentclientprotocol.sdk.error AcpErrorCodes AcpProtocolException)
+           (com.agentclientprotocol.sdk.json AcpJsonMapper)
            (com.agentclientprotocol.sdk.spec
             AcpSchema$AgentCapabilities AcpSchema$AgentMessageChunk AcpSchema$AgentThoughtChunk
             AcpSchema$Annotations AcpSchema$AudioContent AcpSchema$AuthMethodAgent
@@ -585,6 +595,26 @@
         kind (or (errors/kind-of :acp code) :jsonrpc/internal-error)]
     (cond-> {:propolis/error kind :code code :message (.getErrorMessage e)}
       (some? (.getData e)) (assoc :data (json->clj (.getData e))))))
+
+;; ---------------------------------------------------------------------------
+;; Generic path for the methods with no hand codec, through the SDK mapper
+
+(defn- keywordize [v]
+  (cond (instance? Map v) (into {} (map (fn [[k x]] [(keyword (str k)) (keywordize x)])) v)
+        (instance? List v) (mapv keywordize v)
+        :else v))
+
+(defn record->map
+  "Any AcpSchema record -> wire map (keyword keys), via the SDK's own
+  AcpJsonMapper convertValue."
+  [^AcpJsonMapper mapper rec]
+  (when rec (keywordize (.convertValue mapper rec Map))))
+
+(defn map->record
+  "Wire map -> an instance of the AcpSchema record class `cls`, via
+  AcpJsonMapper convertValue."
+  [^AcpJsonMapper mapper m ^Class cls]
+  (.convertValue mapper (->json m) cls))
 
 ;; ---------------------------------------------------------------------------
 ;; Edge helper

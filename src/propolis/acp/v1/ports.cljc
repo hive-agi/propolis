@@ -24,6 +24,13 @@
   (new-session [this req]
     "req: NewSessionRequest {cwd (absolute), mcpServers}. Return {:sessionId ..}."))
 
+(defprotocol IAcpSessionDirectory
+  "Optional: which session ids exist (ACP answers an unknown session -32002).
+  Without it an adapter knows only the sessions it saw created, loaded or
+  resumed in this process; with it, sessions that outlive the process (a
+  chat-point run id) are recognised too. Added 2026-11 for propolis.acp.sdk."
+  (session-exists? [this session-id] "True when `session-id` names a live session."))
+
 (defprotocol IAcpSessionRestore
   "session/load and session/resume (capability loadSession; ACP-LOAD-*)."
   (load-session [this req emit!]
