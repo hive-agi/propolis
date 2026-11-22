@@ -3,9 +3,21 @@
          metosin/malli       {:mvn/version "0.20.3"}}
  :aliases
  {;; clojure -M:test  -> runs every *-test ns under test/ (core only, no SDK)
-  :test {:extra-paths ["test"]
-         :extra-deps  {org.clojure/test.check {:mvn/version "1.1.1"}}
+  ;; hive-test (trifecta, mutation, golden) and hive-schemas (schema-derived
+  ;; trifectas) are TEST-only: they never reach the published pom.
+  :test {:extra-paths ["test" "examples"]
+         :extra-deps  {org.clojure/test.check         {:mvn/version "1.1.3"}
+                       io.github.hive-agi/hive-test    {:mvn/version "0.5.2"}
+                       io.github.hive-agi/hive-schemas {:mvn/version "0.2.2"}}
          :main-opts   ["-m" "propolis.test-runner"]}
+
+  ;; Runnable examples: clojure -M:examples -m propolis.examples.a2a-data
+  ;; (the SDK ones also need :sdk: clojure -M:sdk:examples -m propolis.examples.sdk-handler)
+  :examples {:extra-paths ["examples"]}
+
+  ;; Clojars publishing via hive-build. version = ./VERSION, coordinates = ./version.edn.
+  :build {:deps       {io.github.hive-agi/hive-build {:mvn/version "0.3.3"}}
+          :ns-default hive-build.api}
 
   ;; JVM-only SDK layer: propolis.a2a.sdk.* over a2a-java 1.5.1.Final.
   ;; A consumer of the cljc core never sees these jars unless it opts in.
