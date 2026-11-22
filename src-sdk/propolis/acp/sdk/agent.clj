@@ -11,7 +11,8 @@
   opts: {:transport t                ; required for build-agent
          :agent-info {:name :version :title?}
          :mapper AcpJsonMapper       ; default AcpJsonMapper/createDefault
-         :executor Scheduler}        ; where port calls run, default boundedElastic
+         :executor Scheduler         ; where port calls run, default boundedElastic
+         :cancel-grace-ms 5000}      ; a cancelled turn whose port ignores cancel answers cancelled after this
 
   What the adapter owns (the SDK does not):
   - the initialized? gate: every request before initialize answers -32600;
@@ -123,4 +124,214 @@
            (if (errors/error? r) (throw (->error r)) (encode r)))))
       (.subscribeOn sched)))
 
-;; CONTINUED-BELOW
+;; ---------------------------------------------------------------------------
+;; Session set + initialize gate
+
+(defn- session-known? [impl ^ConcurrentHashMap sessions sid]
+  (boolean (or (and sid (.containsKey sessions sid))
+               (and sid (satisfies? ports/IAcpSessionDirectory impl)
+                    (ports/session-exists? impl sid)))))
+
+(defn- remember! [^ConcurrentHashMap sessions sid]
+  (when sid (.put sessions sid true))
+  nil)
+
+(defn- forget! [^ConcurrentHashMap sessions sid]
+  (when sid (.remove sessions sid))
+  nil)
+
+(defmacro ^:private gated
+  "Answer -32600 for `method` until initialize has succeeded, else body (a Mono)."
+  [initialized? method & body]
+  `(if (.get ~(with-meta initialized? {:tag 'java.util.concurrent.atomic.AtomicBoolean}))
+     (do ~@body)
+     (not-initialized ~method)))
+
+;; ---------------------------------------------------------------------------
+;; Prompt turn
+
+(defn- on-complete
+  "Subscribe to `m` (a Mono<Void>) and run `f` once it completes."
+  [^Mono m f]
+  (.subscribe m
+              (reify java.util.function.Consumer (accept [_ _] nil))
+              (reify java.util.function.Consumer (accept [_ _] nil))
+              (reify Runnable (run [_] (f)))))
+
+(defn prompt-turn
+  "One session/prompt turn. The port runs on `sched`; emit! hands each
+  SessionNotification map ({:sessionId .. :update ..}, or a bare update map)
+  to the SDK and blocks until it is sent, so updates keep their order.
+  session/cancel reaches the port through PromptContext.whenCancelled; a
+  cancelled turn answers stopReason cancelled, and a port that ignores the
+  cancel is answered cancelled anyway after :cancel-grace-ms (default 5000)."
+  ^Mono [impl ^Scheduler sched {:keys [cancel-grace-ms] :or {cancel-grace-ms 5000}} m ^PromptContext ctx]
+  (let [cancelled? (AtomicBoolean. false)
+        emit!      (fn [notif]
+                     (let [u (if (contains? notif :update) (:update notif) notif)]
+                       (.block (.sendSessionUpdate ctx (c/->session-update u)))
+                       nil))
+        _          (on-complete (.whenCancelled ctx)
+                                (fn []
+                                  (.set cancelled? true)
+                                  (try (ports/cancel impl {:sessionId (:sessionId m)})
+                                       (catch Throwable _ nil))))
+        turn       (-> (Mono/fromCallable
+                        (fn []
+                          (try (ports/prompt impl m emit!)
+                               (catch Throwable t
+                                 (if (.get cancelled?)
+                                   {:stopReason "cancelled"}
+                                   (errors/error :jsonrpc/internal-error
+                                                 {:message (str (.getName (class t)) ": " (ex-message t))}))))))
+                       (.subscribeOn sched))
+        forced     (-> (.whenCancelled ctx)
+                       (.then (Mono/delay (java.time.Duration/ofMillis (long cancel-grace-ms))))
+                       (.thenReturn {:stopReason "cancelled"}))]
+    (-> (Mono/firstWithSignal ^"[Lreactor.core.publisher.Mono;" (into-array Mono [turn forced]))
+        (.flatMap (reify java.util.function.Function
+                    (apply [_ r]
+                      (if (errors/error? r)
+                        (Mono/error (->error r))
+                        (Mono/just (c/->prompt-response (final-stop-reason (.get cancelled?) r))))))))))
+
+;; ---------------------------------------------------------------------------
+;; build-agent
+
+(defn- generic
+  "A handler body for a method with no dedicated codec: request record ->
+  map, port call on `sched`, map -> response record of `cls`."
+  ^Mono [^AcpJsonMapper mapper ^Scheduler sched req thunk ^Class cls after]
+  (let [m (c/record->map mapper req)]
+    (answer sched #(let [r (thunk m)] (when-not (errors/error? r) (after m r)) r)
+            #(c/map->record mapper (or % {}) cls))))
+
+(defn build-agent
+  "impl (propolis.acp.v1 agent ports) -> AcpAsyncAgent, not started. See the
+  ns doc for opts. A method is registered with the SDK only when impl
+  satisfies its port; anything else is the SDK's own -32601."
+  ^AcpAsyncAgent [impl {:keys [transport agent-info mapper executor] :as opts}]
+  (let [^AcpJsonMapper mapper (or mapper (AcpJsonMapper/createDefault))
+        ^Scheduler sched (or executor (Schedulers/boundedElastic))
+        initialized? (AtomicBoolean. false)
+        sessions (ConcurrentHashMap.)
+        agent-ref (promise)
+        known? #(session-known? impl sessions %)
+        ^AcpAgent$AsyncAgentBuilder b
+        (AcpAgent/async ^AcpAgentTransport transport)]
+    (.initializeHandler
+     b (reify AcpAgent$InitializeHandler
+         (handle [_ req]
+           (let [m (c/initialize-request->map req)
+                 finish (fn [r]
+                          (.set initialized? true)
+                          (c/->initialize-response
+                           (cond-> r agent-info (update :agentInfo (fnil identity agent-info)))))]
+             (answer sched #(initialize-response impl m) finish)))))
+    (when (satisfies? ports/IAcpSessions impl)
+      (.newSessionHandler
+       b (reify AcpAgent$NewSessionHandler
+           (handle [_ req]
+             (gated initialized? "session/new"
+                    (answer sched
+                            #(let [r (ports/new-session impl (c/new-session-request->map req))]
+                               (when-not (errors/error? r) (remember! sessions (:sessionId r)))
+                               r)
+                            c/->new-session-response))))))
+    (when (satisfies? ports/IAcpPrompter impl)
+      (.promptHandler
+       b (reify AcpAgent$PromptHandler
+           (handle [_ req ctx]
+             (gated initialized? "session/prompt"
+                    (let [m (c/prompt-request->map req)]
+                      (if (known? (:sessionId m))
+                        (prompt-turn impl sched opts m ctx)
+                        (unknown-session (:sessionId m)))))))))
+    (when (satisfies? ports/IAcpSessionRestore impl)
+      (.loadSessionHandler
+       b (reify AcpAgent$LoadSessionHandler
+           (handle [_ req]
+             (gated initialized? "session/load"
+                    (let [m (c/record->map mapper req)
+                          sid (:sessionId m)
+                          emit! (fn [notif]
+                                  (let [u (if (contains? notif :update) (:update notif) notif)]
+                                    (.block (.sendSessionUpdate ^AcpAsyncAgent @agent-ref ^String sid
+                                                                (c/->session-update u)))
+                                    nil))]
+                      (answer sched
+                              #(let [r (ports/load-session impl m emit!)]
+                                 (when-not (errors/error? r) (remember! sessions sid))
+                                 r)
+                              (fn [r] (c/map->record mapper (or r {}) AcpSchema$LoadSessionResponse))))))))
+      (.resumeSessionHandler
+       b (reify AcpAgent$ResumeSessionHandler
+           (handle [_ req]
+             (gated initialized? "session/resume"
+                    (generic mapper sched req #(ports/resume-session impl %) AcpSchema$ResumeSessionResponse
+                             (fn [m _] (remember! sessions (:sessionId m)))))))))
+    (when (satisfies? ports/IAcpSessionCatalog impl)
+      (.listSessionsHandler
+       b (reify AcpAgent$ListSessionsHandler
+           (handle [_ req]
+             (gated initialized? "session/list"
+                    (generic mapper sched req #(ports/list-sessions impl %) AcpSchema$ListSessionsResponse
+                             (fn [_ _] nil))))))
+      (.closeSessionHandler
+       b (reify AcpAgent$CloseSessionHandler
+           (handle [_ req]
+             (gated initialized? "session/close"
+                    (generic mapper sched req #(ports/close-session impl %) AcpSchema$CloseSessionResponse
+                             (fn [m _] (forget! sessions (:sessionId m))))))))
+      (.deleteSessionHandler
+       b (reify AcpAgent$DeleteSessionHandler
+           (handle [_ req]
+             (gated initialized? "session/delete"
+                    (generic mapper sched req #(ports/delete-session impl %) AcpSchema$DeleteSessionResponse
+                             (fn [m _] (forget! sessions (:sessionId m)))))))))
+    (when (satisfies? ports/IAcpConfigurable impl)
+      (.setSessionModeHandler
+       b (reify AcpAgent$SetSessionModeHandler
+           (handle [_ req]
+             (gated initialized? "session/set_mode"
+                    (generic mapper sched req #(ports/set-mode impl %) AcpSchema$SetSessionModeResponse
+                             (fn [_ _] nil))))))
+      (.setSessionConfigOptionHandler
+       b (reify AcpAgent$SetSessionConfigOptionHandler
+           (handle [_ req]
+             (gated initialized? "session/set_config_option"
+                    (generic mapper sched req #(ports/set-config-option impl %)
+                             AcpSchema$SetSessionConfigOptionResponse (fn [_ _] nil)))))))
+    (when (satisfies? ports/IAcpAuthenticator impl)
+      (.authenticateHandler
+       b (reify AcpAgent$AuthenticateHandler
+           (handle [_ req]
+             (generic mapper sched req #(ports/authenticate impl %) AcpSchema$AuthenticateResponse
+                      (fn [_ _] nil)))))
+      (.logoutHandler
+       b (reify AcpAgent$LogoutHandler
+           (handle [_ req]
+             (gated initialized? "logout"
+                    (generic mapper sched req #(ports/logout impl %) AcpSchema$LogoutResponse
+                             (fn [_ _] nil)))))))
+    (let [a (.build b)]
+      (deliver agent-ref a)
+      a)))
+
+;; ---------------------------------------------------------------------------
+;; stdio
+
+(defn stdio-transport
+  "StdioAcpAgentTransport over System/in and System/out."
+  (^StdioAcpAgentTransport [] (stdio-transport (AcpJsonMapper/createDefault)))
+  (^StdioAcpAgentTransport [^AcpJsonMapper mapper] (StdioAcpAgentTransport. mapper)))
+
+(defn run-stdio!
+  "Build the agent over stdio, start it and block until the client closes
+  stdin. Returns nil."
+  [impl opts]
+  (let [mapper (or (:mapper opts) (AcpJsonMapper/createDefault))
+        a (build-agent impl (assoc opts :mapper mapper :transport (stdio-transport mapper)))]
+    (.block (.start a))
+    (.block (.awaitTermination a))
+    nil))

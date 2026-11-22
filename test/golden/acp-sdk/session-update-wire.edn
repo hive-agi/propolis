@@ -1,0 +1,15 @@
+{"agent chunk"
+ {:content {:type "text", :text "hi"},
+  :sessionUpdate "agent_message_chunk"},
+ "plan"
+ {:entries [{:content "step", :priority "high", :status "pending"}],
+  :sessionUpdate "plan"},
+ "thought"
+ {:content {:type "text", :text "hmm"},
+  :sessionUpdate "agent_thought_chunk"},
+ "tool call"
+ {:kind "read",
+  :sessionUpdate "tool_call",
+  :status "pending",
+  :title "read",
+  :toolCallId "t1"}}

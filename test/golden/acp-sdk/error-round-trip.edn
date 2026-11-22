@@ -1,0 +1,13 @@
+{"internal"
+ {:propolis/error :jsonrpc/internal-error,
+  :code -32603,
+  :message "boom"},
+ "invalid-request"
+ {:propolis/error :jsonrpc/invalid-request,
+  :code -32600,
+  :message "before initialize"},
+ "resource-not-found"
+ {:propolis/error :acp/resource-not-found,
+  :code -32002,
+  :message "Unknown session: s",
+  :data [{"sessionId" "s"}]}}
