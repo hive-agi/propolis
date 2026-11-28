@@ -7,6 +7,10 @@
          :extra-deps  {org.clojure/test.check {:mvn/version "1.1.1"}}
          :main-opts   ["-m" "propolis.test-runner"]}
 
+  ;; Clojars publishing via hive-build. version = ./VERSION, coordinates = ./version.edn.
+  :build {:deps       {io.github.hive-agi/hive-build {:mvn/version "0.3.3"}}
+          :ns-default hive-build.api}
+
   ;; JVM-only SDK layer: propolis.a2a.sdk.* over a2a-java 1.5.1.Final.
   ;; A consumer of the cljc core never sees these jars unless it opts in.
   :sdk {:extra-paths ["src-sdk"]

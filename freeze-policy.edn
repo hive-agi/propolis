@@ -1,0 +1,11 @@
+;; The freeze policy for propolis. Read by `clojure -T:build freeze-check`
+;; (hive-build.api/freeze-check), which runs BEFORE bump/deploy in release.yml.
+{:policy/version 1
+
+ ;; Released on merge to main, like the rest of the fleet.
+ :cadence {:mode :on-merge}
+
+ :compatibility {;; New protocol, new schema, new fn, new table row: always fine.
+                 ;; Removing or narrowing a published name: not between releases.
+                 :additive-only? true
+                 :break-marker "BREAKING-CHANGE:"}}

@@ -1,0 +1,7 @@
+{:lib      io.github.hive-agi/propolis
+ :license  {:name "MIT" :url "https://opensource.org/licenses/MIT"}
+ :scm-url  "https://github.com/hive-agi/propolis"
+ ;; src-sdk ships in the jar on purpose: propolis.a2a.sdk.* sources whose
+ ;; a2a-java deps are NOT in the pom (the consumer opts in, see README Install).
+ :src-dirs ["src" "src-sdk" "resources"]
+ :publish  :clojars}
