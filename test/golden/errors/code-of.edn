@@ -15,5 +15,10 @@
  ":jsonrpc/invalid-request" -32600,
  ":jsonrpc/method-not-found" -32601,
  ":jsonrpc/parse-error" -32700,
+ ":mcp/header-mismatch" -32020,
+ ":mcp/missing-required-client-capability" -32021,
+ ":mcp/resource-not-found" -32002,
+ ":mcp/unsupported-protocol-version" -32022,
+ ":mcp/url-elicitation-required" -32042,
  "nil" nil,
  "unknown" nil}
