@@ -9,6 +9,7 @@
     metadata? filename? mediaType?. Member presence discriminates; there is no
     kind field.
   ACP v1 ContentBlock: {:type \"text\"|\"image\"|\"audio\"|\"resource_link\"|\"resource\" ...}.
+  MCP ContentBlock: the same five types, mimeType, and _meta per block.
 
   The kinds are an open set across specs, so projections are multimethods:
   a new kind adds a defmethod and edits nothing.")
@@ -123,6 +124,71 @@
       (:blob r) (assoc :bytes (:blob r))
       (:mimeType r) (assoc :media-type (:mimeType r)))))
 (defmethod acp-block->block :default [c] {:propolis/unsupported (:type c)})
+
+;; ---------------------------------------------------------------------------
+;; MCP content projection
+
+(def ^:private mcp-keys {:media :mimeType :metadata :_meta})
+
+(defmulti ->mcp-content
+  "Neutral block -> MCP ContentBlock map (text, image, audio, resource_link,
+  resource), or {:propolis/unsupported kind}. :metadata travels as _meta;
+  :filename has no MCP member and is dropped. A :data block has no MCP block
+  type: a tool returns data as CallToolResult.structuredContent. image and
+  audio need :media-type (MCP requires mimeType); a :resource needs :text or
+  :bytes; a :file needs :uri. :metadata becomes _meta only when its keys are
+  all strings or keywords (a JSON object); any other map is dropped."
+  :content/kind)
+
+(defn- json-meta
+  "b with :metadata kept only when it is a JSON object (string or keyword keys)."
+  [b]
+  (let [md (:metadata b)]
+    (if (and md (not (every? #(or (string? %) (keyword? %)) (keys md)))) (dissoc b :metadata) b)))
+
+(defmethod ->mcp-content :text [b] (with-common {:type "text" :text (:text b)} (dissoc (json-meta b) :media-type) mcp-keys))
+(defn- mcp-media [type b]
+  (if (:media-type b)
+    (with-common {:type type :data (:bytes b)} (json-meta b) mcp-keys)
+    {:propolis/unsupported (:content/kind b)}))
+(defmethod ->mcp-content :image [b] (mcp-media "image" b))
+(defmethod ->mcp-content :audio [b] (mcp-media "audio" b))
+(defmethod ->mcp-content :resource-link [b]
+  (with-common {:type "resource_link" :uri (:uri b) :name (or (:name b) (:filename b) (:uri b))} (json-meta b) mcp-keys))
+(defmethod ->mcp-content :file [b]
+  (if (:uri b)
+    (with-common {:type "resource_link" :uri (:uri b) :name (or (:filename b) (:uri b))} (json-meta b) mcp-keys)
+    {:propolis/unsupported :file}))
+(defmethod ->mcp-content :resource [b]
+  (let [md (:metadata (json-meta b))]
+    (if (or (:text b) (:bytes b))
+      (cond-> {:type "resource"
+               :resource (cond-> {:uri (:uri b)}
+                           (:text b) (assoc :text (:text b))
+                           (and (:bytes b) (not (:text b))) (assoc :blob (:bytes b))
+                           (:media-type b) (assoc :mimeType (:media-type b)))}
+        md (assoc :_meta md))
+      {:propolis/unsupported :resource})))
+(defmethod ->mcp-content :default [b] {:propolis/unsupported (:content/kind b)})
+
+(defmulti mcp-content->block
+  "MCP ContentBlock -> neutral block, or {:propolis/unsupported type}. _meta
+  becomes :metadata; annotations are dropped."
+  :type)
+
+(defmethod mcp-content->block "text" [c] (merge {:content/kind :text :text (:text c)} (common-of c {:metadata :_meta})))
+(defmethod mcp-content->block "image" [c] (merge {:content/kind :image :bytes (:data c)} (common-of c mcp-keys)))
+(defmethod mcp-content->block "audio" [c] (merge {:content/kind :audio :bytes (:data c)} (common-of c mcp-keys)))
+(defmethod mcp-content->block "resource_link" [c]
+  (merge {:content/kind :resource-link :uri (:uri c)} (when (:name c) {:name (:name c)}) (common-of c mcp-keys)))
+(defmethod mcp-content->block "resource" [c]
+  (let [r (:resource c)]
+    (cond-> {:content/kind :resource :uri (:uri r)}
+      (:text r) (assoc :text (:text r))
+      (:blob r) (assoc :bytes (:blob r))
+      (:mimeType r) (assoc :media-type (:mimeType r))
+      (:_meta c) (assoc :metadata (:_meta c)))))
+(defmethod mcp-content->block :default [c] {:propolis/unsupported (:type c)})
 
 ;; ---------------------------------------------------------------------------
 

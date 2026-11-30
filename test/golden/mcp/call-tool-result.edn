@@ -1,0 +1,46 @@
+{"2024-11-05 error"
+ {:content [{:type "text", :text "ok"}], :isError true},
+ "2024-11-05 meta"
+ {:content [{:type "text", :text "ok"}], :_meta {:k "v"}},
+ "2024-11-05 ok map" {:content [{:type "text", :text "ok"}]},
+ "2024-11-05 ok scalar" {:content [{:type "text", :text "ok"}]},
+ "2025-03-26 error"
+ {:content [{:type "text", :text "ok"}], :isError true},
+ "2025-03-26 meta"
+ {:content [{:type "text", :text "ok"}], :_meta {:k "v"}},
+ "2025-03-26 ok map" {:content [{:type "text", :text "ok"}]},
+ "2025-03-26 ok scalar" {:content [{:type "text", :text "ok"}]},
+ "2025-06-18 error"
+ {:content [{:type "text", :text "ok"}], :isError true},
+ "2025-06-18 meta"
+ {:content [{:type "text", :text "ok"}], :_meta {:k "v"}},
+ "2025-06-18 ok map"
+ {:content [{:type "text", :text "ok"}], :structuredContent {:a 1}},
+ "2025-06-18 ok scalar"
+ {:content [{:type "text", :text "ok"}],
+  :structuredContent {:result 7}},
+ "2025-11-25 error"
+ {:content [{:type "text", :text "ok"}], :isError true},
+ "2025-11-25 meta"
+ {:content [{:type "text", :text "ok"}], :_meta {:k "v"}},
+ "2025-11-25 ok map"
+ {:content [{:type "text", :text "ok"}], :structuredContent {:a 1}},
+ "2025-11-25 ok scalar"
+ {:content [{:type "text", :text "ok"}],
+  :structuredContent {:result 7}},
+ "2026-07-28 error"
+ {:content [{:type "text", :text "ok"}],
+  :resultType "complete",
+  :isError true},
+ "2026-07-28 meta"
+ {:content [{:type "text", :text "ok"}],
+  :resultType "complete",
+  :_meta {:k "v"}},
+ "2026-07-28 ok map"
+ {:content [{:type "text", :text "ok"}],
+  :resultType "complete",
+  :structuredContent {:a 1}},
+ "2026-07-28 ok scalar"
+ {:content [{:type "text", :text "ok"}],
+  :resultType "complete",
+  :structuredContent 7}}

@@ -2,10 +2,12 @@
   "Capability flags derived from the ports an implementation satisfies (the
   single-source lever): a flag can never be advertised without its port.
 
-  Sits above both protocol contexts (it reads their ports), so it is not in
+  Sits above the protocol contexts (A2A, ACP, MCP) (it reads their ports), so it is not in
   propolis.core, which names no protocol."
   (:require [propolis.a2a.v1.ports :as a2a]
-            [propolis.acp.v1.ports :as acp]))
+            [propolis.acp.v1.ports :as acp]
+            [propolis.mcp.ports :as mcp]
+            [propolis.mcp.revisions :as mcp-rev]))
 
 (defn a2a-capabilities
   "impl -> lf.a2a.v1 AgentCapabilities flags."
@@ -55,3 +57,47 @@
     (and (or (not fs?) (contains? real :fs))
          (or (not (true? (:terminal caps))) (contains? real :terminal))
          (or (not elicit?) (contains? real :elicitation)))))
+
+(defn mcp-server-capabilities
+  "(server impl, revision) -> the port-derived part of MCP ServerCapabilities
+  (InitializeResult.capabilities in the legacy era, DiscoverResult.capabilities
+  in the modern one). Absent flags are omitted:
+  - IMcpToolCatalog and IMcpToolCaller     -> :tools {}
+  - IMcpResourceCatalog and IMcpResourceReader -> :resources {}
+  - IMcpPromptCatalog                      -> :prompts {}
+  - IMcpCompleter                          -> :completions {} (from 2025-03-26)
+  listChanged and subscribe are not derived: no port says a server emits
+  change notifications, so the caller adds them."
+  [impl revision]
+  (cond-> {}
+    (and (satisfies? mcp/IMcpToolCatalog impl) (satisfies? mcp/IMcpToolCaller impl)) (assoc :tools {})
+    (and (satisfies? mcp/IMcpResourceCatalog impl) (satisfies? mcp/IMcpResourceReader impl)) (assoc :resources {})
+    (satisfies? mcp/IMcpPromptCatalog impl) (assoc :prompts {})
+    (and (satisfies? mcp/IMcpCompleter impl) (mcp-rev/feature? revision :completions-capability))
+    (assoc :completions {})))
+
+(defn mcp-client-capabilities
+  "(client impl, revision) -> the port-derived part of MCP ClientCapabilities:
+  - IMcpSampler       -> :sampling {}
+  - IMcpRootsProvider -> :roots {}
+  - IMcpElicitor      -> :elicitation {} (from 2025-06-18; form is the base
+                         mode, so a client that also serves url mode adds it)."
+  [impl revision]
+  (cond-> {}
+    (satisfies? mcp/IMcpSampler impl) (assoc :sampling {})
+    (satisfies? mcp/IMcpRootsProvider impl) (assoc :roots {})
+    (and (satisfies? mcp/IMcpElicitor impl) (mcp-rev/feature? revision :elicitation)) (assoc :elicitation {})))
+
+(defn mcp-honest?
+  "True when `caps` (a ServerCapabilities or ClientCapabilities map) claims
+  none of tools, resources, prompts, completions, sampling, roots or
+  elicitation without its ports. `side` is :server or :client. Capabilities
+  with no port here (logging, experimental, extensions, tasks) are not judged."
+  [impl side revision caps]
+  (let [real (case side
+               :server (mcp-server-capabilities impl revision)
+               :client (mcp-client-capabilities impl revision))
+        judged (case side
+                 :server [:tools :resources :prompts :completions]
+                 :client [:sampling :roots :elicitation])]
+    (every? #(or (not (contains? caps %)) (contains? real %)) judged)))

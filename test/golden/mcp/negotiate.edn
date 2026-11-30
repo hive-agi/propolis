@@ -1,0 +1,19 @@
+{"init on modern-only server"
+ {:propolis/error :mcp/unsupported-protocol-version,
+  :code -32022,
+  :message "Unsupported protocol version",
+  :data {:supported ["2026-07-28"], :requested "2025-06-18"}},
+ "init supported" "2025-03-26",
+ "init unknown -> newest legacy" "2025-06-18",
+ "meta legacy refused"
+ {:propolis/error :mcp/unsupported-protocol-version,
+  :code -32022,
+  :message "Unsupported protocol version",
+  :data
+  {:supported ["2026-07-28" "2025-11-25"], :requested "2025-11-25"}},
+ "meta supported" "2026-07-28",
+ "meta unknown"
+ {:propolis/error :mcp/unsupported-protocol-version,
+  :code -32022,
+  :message "Unsupported protocol version",
+  :data {:supported ["2026-07-28"], :requested "1900-01-01"}}}

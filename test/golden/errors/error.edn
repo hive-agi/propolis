@@ -102,6 +102,26 @@
  {:propolis/error :jsonrpc/parse-error,
   :code -32700,
   :message "Parse error"},
+ ":mcp/header-mismatch"
+ {:propolis/error :mcp/header-mismatch,
+  :code -32020,
+  :message "Header mismatch"},
+ ":mcp/missing-required-client-capability"
+ {:propolis/error :mcp/missing-required-client-capability,
+  :code -32021,
+  :message "Missing required client capability"},
+ ":mcp/resource-not-found"
+ {:propolis/error :mcp/resource-not-found,
+  :code -32002,
+  :message "Resource not found"},
+ ":mcp/unsupported-protocol-version"
+ {:propolis/error :mcp/unsupported-protocol-version,
+  :code -32022,
+  :message "Unsupported protocol version"},
+ ":mcp/url-elicitation-required"
+ {:propolis/error :mcp/url-elicitation-required,
+  :code -32042,
+  :message "URL elicitation required"},
  "a2a with message and data"
  {:propolis/error :a2a/unsupported-operation,
   :code -32004,

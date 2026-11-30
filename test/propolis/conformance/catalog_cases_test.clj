@@ -28,6 +28,30 @@
 
 (golden/deftest-golden official-ids-golden "test/golden/conformance/official-ids.edn" all-ids)
 
+(deftest mcp-rows
+  (is (= {:repo "https://github.com/modelcontextprotocol/conformance" :npm "@modelcontextprotocol/conformance"
+          :version "0.2.0-alpha.12" :commit "f44482ba17df816d3176962a11cdf36aec9bda00"
+          :requirement-sets #{"2026-07-28" "2025-11-25"}}
+         catalog/mcp-conformance-source))
+  (is (= (:mcp catalog/requirements) catalog/mcp-requirements))
+  (is (= 104 (count catalog/mcp-requirements) (count catalog/mcp-by-id)))
+  (testing "the frozen sets, counted per leg as the kit's YAML lists them"
+    (let [n (fn [rv leg st] (count (filter #(and (= leg (:leg %)) (= st (get-in % [:sets rv]))) catalog/mcp-requirements)))]
+      (is (= [37 32 13 7] [(n "2026-07-28" :server :required) (n "2026-07-28" :client :required)
+                           (n "2026-07-28" :server :not-scored) (n "2026-07-28" :client :not-scored)]))
+      (is (= [30 18 3 7] [(n "2025-11-25" :server :required) (n "2025-11-25" :client :required)
+                          (n "2025-11-25" :server :not-scored) (n "2025-11-25" :client :not-scored)]))))
+  (is (catalog/mcp-required? "server-stateless" "2026-07-28"))
+  (is (not (catalog/mcp-required? "server-stateless" "2025-11-25")))
+  (is (not (catalog/mcp-required? "tasks-lifecycle" "2026-07-28")) "the Tasks extension is not scored")
+  (is (nil? (catalog/gating? "tools-list")) "MCP is scored per revision, not by gating?")
+  (testing "no MCP id collides with an A2A or ACP id"
+    (is (empty? (filter (some-fn catalog/a2a-by-id catalog/acp-by-id) (keys catalog/mcp-by-id))))))
+
+(deftest every-pinned-id-is-in-the-catalog
+  (is (every? #(catalog/known-id? (:pins %)) cases/cases))
+  (is (= 10 (count (filter #(catalog/mcp-by-id (:pins %)) cases/cases)))))
+
 ;; ---------------------------------------------------------------------------
 ;; requirement / known-id?
 

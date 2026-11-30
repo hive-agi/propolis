@@ -1,0 +1,21 @@
+{"annotated text" {:content/kind :text, :text "hi"},
+ "audio"
+ {:content/kind :audio, :bytes "YXU=", :media-type "audio/wav"},
+ "image"
+ {:content/kind :image, :bytes "aGk=", :media-type "image/png"},
+ "no type" #:propolis{:unsupported nil},
+ "resource blob"
+ {:content/kind :resource, :uri "file:///r", :bytes "Ymxi"},
+ "resource text"
+ {:content/kind :resource,
+  :uri "file:///r",
+  :text "t",
+  :media-type "text/plain"},
+ "resource_link"
+ {:content/kind :resource-link,
+  :uri "file:///a",
+  :name "a",
+  :media-type "text/plain"},
+ "text" {:content/kind :text, :text "hi"},
+ "text with meta" {:content/kind :text, :text "hi", :metadata {:k 1}},
+ "unknown" #:propolis{:unsupported "video"}}

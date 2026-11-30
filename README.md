@@ -1,7 +1,8 @@
 # propolis
 
 A small, protocol-neutral Clojure kernel for agent interoperability over
-**A2A 1.0** (Agent2Agent) and **ACP v1** (Agent Client Protocol). It is pure
+**A2A 1.0** (Agent2Agent), **ACP v1** (Agent Client Protocol) and **MCP**
+(Model Context Protocol, revisions 2024-11-05 to 2026-07-28). It is pure
 `.cljc`, depends only on `org.clojure/clojure` and `metosin/malli`, and is
 licensed MIT.
 
@@ -54,6 +55,27 @@ org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}
 (lifecycle/stop-reason->run-state "max_tokens") ;=> :failed
 ```
 
+### MCP
+
+An MCP revision is a value, so one server can speak the legacy era
+(`initialize`, up to 2025-11-25) and the modern one (2026-07-28, version in
+every request's `_meta`) from the same code:
+
+```clojure
+(require '[propolis.mcp.revisions :as rev]
+         '[propolis.mcp.results :as results]
+         '[propolis.mcp.schema :as schema]
+         '[malli.core :as m])
+
+(rev/negotiate ["2025-06-18" "2025-03-26"] :initialize "2024-11-05") ;=> "2025-06-18"
+(:code (rev/negotiate ["2026-07-28"] :meta "2025-06-18"))            ;=> -32022
+(results/call-tool-result "2026-07-28" [(content/->mcp-content (content/text "22.5 C"))]
+                          {:structured {:temp 22.5}})
+;=> {:content [{:type "text" :text "22.5 C"}] :resultType "complete" :structuredContent {:temp 22.5}}
+(m/validate (schema/schema-for :call-tool-result "2025-06-18")
+            {:content [] :structuredContent [1]})                    ;=> false, an object before 2026-07-28
+```
+
 Runnable examples, each with a test that runs it:
 
 | example | run |
@@ -89,8 +111,13 @@ is 0.0.9, so the first release is 0.1.0. Nobody tags or deploys by hand.
 | `propolis.core.ports` | `IAgentDescriptor`, `IContentCodec` |
 | `propolis.a2a.v1.ports` | `IA2AMessageSender` `IA2AStreamer` `IA2ATaskReader` `IA2ATaskCanceller` `IA2APushConfigs` `IA2AExtendedCard`; client side `IA2ARemote` `IA2APushReceiver` |
 | `propolis.acp.v1.ports` | agent side `IAcpInitializer` `IAcpSessions` `IAcpSessionRestore` `IAcpSessionCatalog` `IAcpPrompter` `IAcpConfigurable` `IAcpAuthenticator`; client side `IAcpPermissionGate` `IAcpFileSystem` `IAcpTerminals` `IAcpElicitor` |
-| `propolis.capability` | A2A card flags and ACP agentCapabilities derived from `satisfies?` on the ports, plus an honesty check |
-| `propolis.conformance.catalog` | the 133 a2a-tck and 134 acp-tck v1 requirement rows (from `resources/propolis/conformance/tck-requirements.edn`), plus `gating?` |
+| `propolis.mcp.revisions` | MCP revisions as data (2024-11-05 .. 2026-07-28): era (legacy `initialize` or modern per-request `_meta`), features, content types; `negotiate` |
+| `propolis.mcp.methods` | MCP method names per revision: side, request or notification, and which 2026-07-28 moved into InputRequiredResult |
+| `propolis.mcp.schema` | malli schemas for Tool, CallToolRequestParams/Result, Resource, ReadResourceResult, ContentBlock, initialize, server/discover, InputRequiredResult, capabilities; `schema-for` narrows a contract to one revision |
+| `propolis.mcp.results` | pure builders of CallToolResult, ReadResourceResult, ListToolsResult, InitializeResult, DiscoverResult and the resource-not-found error, shaped per revision |
+| `propolis.mcp.ports` | server side `IMcpToolCatalog` `IMcpToolCaller` `IMcpResourceCatalog` `IMcpResourceReader` `IMcpPromptCatalog` `IMcpCompleter`; client side `IMcpSampler` `IMcpRootsProvider` `IMcpElicitor` |
+| `propolis.capability` | A2A card flags, ACP agentCapabilities and MCP server/client capabilities derived from `satisfies?` on the ports, plus honesty checks |
+| `propolis.conformance.catalog` | the 133 a2a-tck and 134 acp-tck v1 requirement rows and the 104 MCP conformance kit scenarios (from `resources/propolis/conformance/tck-requirements.edn`), plus `gating?` and `mcp-required?` |
 | `propolis.conformance.cases` | core-level cases as data. Each one `:pins` an official id (CORE-SEND-002, ACP-CANCEL-001 and so on); the checks are pure |
 
 **Strata.** `core` names no protocol and changes rarely. The per-protocol

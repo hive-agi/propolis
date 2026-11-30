@@ -64,8 +64,30 @@
   (is (= "type.googleapis.com/google.rpc.ErrorInfo" errors/error-info-type))
   (is (= "a2a-protocol.org" errors/a2a-error-domain))
   (is (= (keyword "@type") errors/type-key))
-  (is (= (merge errors/jsonrpc-errors errors/a2a-errors errors/acp-errors) errors/all-errors))
-  (is (= 17 (count errors/all-errors))))
+  (is (= (merge errors/jsonrpc-errors errors/a2a-errors errors/acp-errors errors/mcp-errors) errors/all-errors))
+  (is (= 22 (count errors/all-errors))))
+
+(deftest mcp-table
+  (is (= {:mcp/resource-not-found {:code -32002 :message "Resource not found"
+                                   :revisions #{"2024-11-05" "2025-03-26" "2025-06-18" "2025-11-25"}}
+          :mcp/url-elicitation-required {:code -32042 :message "URL elicitation required" :revisions #{"2025-11-25"}}
+          :mcp/header-mismatch {:code -32020 :message "Header mismatch" :http 400 :revisions #{"2026-07-28"}}
+          :mcp/missing-required-client-capability {:code -32021 :message "Missing required client capability" :revisions #{"2026-07-28"}}
+          :mcp/unsupported-protocol-version {:code -32022 :message "Unsupported protocol version" :revisions #{"2026-07-28"}}}
+         errors/mcp-errors))
+  (testing "2026-07-28 allocates MCP codes from -32020 toward -32099"
+    (is (every? #(<= -32099 (:code %) -32020)
+                (keep (fn [[_ v]] (when ((:revisions v) "2026-07-28") v)) errors/mcp-errors))))
+  (testing "no MCP code collides with a JSON-RPC reserved code"
+    (is (empty? (filter (set (map :code (vals errors/jsonrpc-errors))) (map :code (vals errors/mcp-errors)))))))
+
+(deftest additive-only-for-existing-kinds
+  (testing "every pre-MCP kind keeps its row and its kind-of answer"
+    (is (= :a2a/task-not-cancelable (errors/kind-of :a2a -32002)))
+    (is (= :acp/resource-not-found (errors/kind-of :acp -32002)))
+    (is (= :mcp/resource-not-found (errors/kind-of :mcp -32002)))
+    (is (nil? (errors/kind-of :mcp -32001)))
+    (is (= :jsonrpc/invalid-params (errors/kind-of :mcp -32602)))))
 
 ;; ---------------------------------------------------------------------------
 ;; code-of
@@ -86,13 +108,14 @@
 
 (def kind-of-cases
   (into (sorted-map)
-        (for [p [:a2a :acp] c [-32700 -32600 -32601 -32602 -32603 -32000 -32001 -32002 -32003
-                               -32004 -32005 -32006 -32007 -32008 -32009 -32800 -1 0]]
+        (for [p [:a2a :acp :mcp] c [-32700 -32600 -32601 -32602 -32603 -32000 -32001 -32002 -32003
+                                    -32004 -32005 -32006 -32007 -32008 -32009 -32800 -32020 -32021
+                                    -32022 -32042 -1 0]]
           [(str (name p) " " c) [p c]])))
 
 (deftrifecta kind-of errors/kind-of
   {:golden-path "test/golden/errors/kind-of.edn" :cases kind-of-cases :apply? true
-   :gen (gen/tuple (gen/elements [:a2a :acp]) (gen/elements (map :code (vals errors/all-errors))))
+   :gen (gen/tuple (gen/elements [:a2a :acp :mcp]) (gen/elements (map :code (vals errors/all-errors))))
    :pred #(or (nil? %) (contains? errors/all-errors %))
    :mutations [["always-nil" (constantly nil)]
                ["ignores-protocol" (fn [_ c] (some (fn [[k v]] (when (= c (:code v)) k)) errors/all-errors))]

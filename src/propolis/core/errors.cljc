@@ -6,7 +6,8 @@
     {:propolis/error :a2a/task-not-found :code -32001 :message \"..\" :data [..]?}
 
   Sources: A2A 1.0 spec sections 3.3.2, 5.4 and 9.5, cross-checked against the
-  a2a-tck ErrorBinding table; ACP v1 schema ErrorCode."
+  a2a-tck ErrorBinding table; ACP v1 schema ErrorCode; MCP schema.ts of each
+  dated revision (specification commit 2bbace5)."
   (:require [propolis.core.jsonrpc :as jsonrpc]))
 
 (def jsonrpc-errors
@@ -46,19 +47,36 @@
    :acp/resource-not-found {:code -32002 :message "Resource not found"}
    :acp/request-cancelled  {:code -32800 :message "Request cancelled"}})
 
+(def mcp-errors
+  "MCP codes beyond the JSON-RPC set. :revisions is the set of dated revisions
+  whose schema defines the code. 2026-07-28 retires -32002 (an unknown
+  resource is -32602 there) and -32042; retired codes are never reused."
+  {:mcp/resource-not-found
+   {:code -32002 :message "Resource not found"
+    :revisions #{"2024-11-05" "2025-03-26" "2025-06-18" "2025-11-25"}}
+   :mcp/url-elicitation-required
+   {:code -32042 :message "URL elicitation required" :revisions #{"2025-11-25"}}
+   :mcp/header-mismatch
+   {:code -32020 :message "Header mismatch" :http 400 :revisions #{"2026-07-28"}}
+   :mcp/missing-required-client-capability
+   {:code -32021 :message "Missing required client capability" :revisions #{"2026-07-28"}}
+   :mcp/unsupported-protocol-version
+   {:code -32022 :message "Unsupported protocol version" :revisions #{"2026-07-28"}}})
+
 (def error-info-type "type.googleapis.com/google.rpc.ErrorInfo")
 (def a2a-error-domain "a2a-protocol.org")
 (def type-key "Decoded detail objects carry keyword keys: (keyword \"@type\")." (keyword "@type"))
 
-(def all-errors (merge jsonrpc-errors a2a-errors acp-errors))
+(def all-errors (merge jsonrpc-errors a2a-errors acp-errors mcp-errors))
 
 (defn code-of [kw] (get-in all-errors [kw :code]))
 
 (defn kind-of
-  "(protocol, code) -> error kw. The protocol is needed because -32002 means
-  TaskNotCancelable in A2A and ResourceNotFound in ACP."
+  "(protocol, code) -> error kw; protocol is :a2a, :acp or :mcp. The protocol
+  is needed because -32002 means TaskNotCancelable in A2A and ResourceNotFound
+  in ACP and in legacy MCP."
   [protocol code]
-  (let [table (merge jsonrpc-errors (case protocol :a2a a2a-errors :acp acp-errors))]
+  (let [table (merge jsonrpc-errors (case protocol :a2a a2a-errors :acp acp-errors :mcp mcp-errors))]
     (some (fn [[k v]] (when (= code (:code v)) k)) table)))
 
 (defn error
