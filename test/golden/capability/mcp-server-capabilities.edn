@@ -1,0 +1,14 @@
+{"catalog only 2024-11-05" {},
+ "catalog only 2025-06-18" {},
+ "catalog only 2026-07-28" {},
+ "full 2024-11-05" {:tools {}, :resources {}, :prompts {}},
+ "full 2025-06-18"
+ {:tools {}, :resources {}, :prompts {}, :completions {}},
+ "full 2026-07-28"
+ {:tools {}, :resources {}, :prompts {}, :completions {}},
+ "none 2024-11-05" {},
+ "none 2025-06-18" {},
+ "none 2026-07-28" {},
+ "tools 2024-11-05" {:tools {}},
+ "tools 2025-06-18" {:tools {}},
+ "tools 2026-07-28" {:tools {}}}

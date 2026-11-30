@@ -12,7 +12,9 @@
             [hive-test.trifecta :refer [deftrifecta]]
             [malli.core :as m]
             [malli.generator :as mg]
-            [propolis.core.content :as c]))
+            [propolis.core.content :as c]
+            [clojure.edn :as edn]
+            [propolis.mcp.schema :as mcp-schema]))
 
 (def s [:string {:min 1 :max 8}])
 (def valid-block? (m/validator c/ContentBlock))
@@ -158,9 +160,71 @@
   (is (= {:propolis/unsupported :resource} (c/->a2a-part {:content/kind :resource :uri "u"})))
   (is (= {:propolis/unsupported "video"} (c/acp-block->block {:type "video"}))))
 
+;; ---------------------------------------------------------------------------
+;; MCP content
+
+(def mcp-block-2026 (m/validator (mcp-schema/schema-for :content-block "2026-07-28")))
+
+(deftrifecta to-mcp-content c/->mcp-content
+  {:golden-path "test/golden/content/to-mcp-content.edn" :cases blocks
+   :gen (mg/generator c/ContentBlock)
+   :pred #(or (contains? % :propolis/unsupported) (mcp-block-2026 %))
+   :mutations [["text-keeps-mime" #(if (= :text (:content/kind %)) (assoc (c/->mcp-content %) :mimeType "x") (c/->mcp-content %))]
+               ["file-bytes-as-image" #(if (and (= :file (:content/kind %)) (:bytes %)) {:type "image" :data (:bytes %)} (c/->mcp-content %))]
+               ["drops-meta" #(dissoc (c/->mcp-content %) :_meta)]
+               ["resource-as-link" #(if (= :resource (:content/kind %)) {:type "resource_link" :uri (:uri %) :name (:uri %)} (c/->mcp-content %))]]})
+
+(def mcp-blocks
+  {"text" {:type "text" :text "hi"}
+   "text with meta" {:type "text" :text "hi" :_meta {:k 1}}
+   "image" {:type "image" :data "aGk=" :mimeType "image/png"}
+   "audio" {:type "audio" :data "YXU=" :mimeType "audio/wav"}
+   "resource_link" {:type "resource_link" :uri "file:///a" :name "a" :mimeType "text/plain"}
+   "resource text" {:type "resource" :resource {:uri "file:///r" :text "t" :mimeType "text/plain"}}
+   "resource blob" {:type "resource" :resource {:uri "file:///r" :blob "Ymxi"}}
+   "annotated text" {:type "text" :text "hi" :annotations {:audience ["user"] :priority 0.5}}
+   "unknown" {:type "video" :data "x"}
+   "no type" {:text "x"}})
+
+(deftrifecta mcp-content-to-block c/mcp-content->block
+  {:golden-path "test/golden/content/mcp-content-to-block.edn" :cases mcp-blocks
+   :gen (gen/elements (vals mcp-blocks)) :pred map?
+   :mutations [["drops-mime" #(dissoc (c/mcp-content->block %) :media-type)]
+               ["resource-loses-blob" #(dissoc (c/mcp-content->block %) :bytes)]
+               ["drops-meta" #(dissoc (c/mcp-content->block %) :metadata)]
+               ["image-is-file" #(let [b (c/mcp-content->block %)] (if (= :image (:content/kind b)) (assoc b :content/kind :file) b))]]})
+
+(def mcp-wire-schema
+  "The MCP blocks neutral content carries losslessly: no annotations, no
+  icons/title/description/size on a link, no _meta inside resource contents."
+  [:or
+   [:map [:type [:= "text"]] [:text :string] [:_meta {:optional true} [:map-of :keyword :int]]]
+   [:map [:type [:enum "image" "audio"]] [:data s] [:mimeType s] [:_meta {:optional true} [:map-of :keyword :int]]]
+   [:map [:type [:= "resource_link"]] [:uri s] [:name s] [:mimeType {:optional true} s]]
+   [:map [:type [:= "resource"]] [:resource [:or [:map [:uri s] [:text s] [:mimeType {:optional true} s]]
+                                             [:map [:uri s] [:blob s] [:mimeType {:optional true} s]]]]]])
+
+(defspec mcp-content-round-trip 200
+  (prop/for-all [w (mg/generator mcp-wire-schema)]
+    (= w (c/->mcp-content (c/mcp-content->block w)))))
+
+(defspec mcp-projection-is-valid-or-says-unsupported 200
+  (prop/for-all [b (mg/generator c/ContentBlock)]
+    (let [o (c/->mcp-content b)]
+      (or (contains? o :propolis/unsupported) (mcp-block-2026 o)))))
+
+(deftest mcp-official-examples-round-trip
+  (let [ex (edn/read-string (slurp "test/golden/mcp/spec-examples-2026-07-28.edn"))]
+    (doseq [k ["TextContent/text-content" "AudioContent/audio-wav-content" "ResourceLink/file-resource-link"]]
+      (let [w (ex k) b (c/mcp-content->block w)]
+        (is (not (contains? b :propolis/unsupported)) k)
+        (is (mcp-block-2026 (c/->mcp-content b)) k)))))
+
 ;; The multimethods are open seams; their kind tables must stay complete.
 (deftest dispatch-tables
   (is (= (conj c/kinds :default) (conj (set (keys (methods c/->a2a-part))) :resource)))
   (is (= #{:text :image :audio :resource-link :file :default} (set (keys (methods c/->acp-block)))))
   (is (= #{"text" "image" "audio" "resource_link" "resource" :default} (set (keys (methods c/acp-block->block)))))
-  (is (= #{:text :resource-link :default} (set (keys (methods c/block->text))))))
+  (is (= #{:text :resource-link :default} (set (keys (methods c/block->text)))))
+  (is (= #{:text :image :audio :resource-link :file :resource :default} (set (keys (methods c/->mcp-content)))))
+  (is (= #{"text" "image" "audio" "resource_link" "resource" :default} (set (keys (methods c/mcp-content->block))))))

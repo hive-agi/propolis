@@ -12,6 +12,8 @@
   - RunState      a run-control vocabulary as keywords, e.g. the one in
                   hive-spi.agent.run-control (:queued :running :succeeded
                   :failed :cancelled). No dependency: only the keywords.
+  - MCP           TaskStatus strings, and the outcome a request's answer can
+                  express per dated revision (work-state->mcp-outcome).
 
   Lossy edges are explicit: where two states share one image, the table says
   so in its docstring.")
@@ -121,6 +123,83 @@
    :failed         :failed
    :canceled       :cancelled
    :rejected       :failed})
+
+;; ---------------------------------------------------------------------------
+;; MCP: task status and what a request's answer can say
+
+(def mcp-task-statuses
+  "MCP TaskStatus strings: schema 2025-11-25 TaskStatus, and the Tasks
+  extension (io.modelcontextprotocol/tasks) of 2026-07-28."
+  ["working" "input_required" "completed" "failed" "cancelled"])
+
+(def McpTaskStatus (into [:enum] mcp-task-statuses))
+
+(def work-state->mcp-task-status
+  "Lossy: MCP has no submitted, auth-required or rejected status. Submitted
+  work reads as working, auth-required as input_required (the client must act),
+  rejected as failed."
+  {:submitted      "working"
+   :working        "working"
+   :input-required "input_required"
+   :auth-required  "input_required"
+   :completed      "completed"
+   :failed         "failed"
+   :rejected       "failed"
+   :canceled       "cancelled"})
+
+(def mcp-task-status->work-state
+  {"working"        :working
+   "input_required" :input-required
+   "completed"      :completed
+   "failed"         :failed
+   "cancelled"      :canceled})
+
+(def mcp-outcomes
+  "What an MCP request's answer can say about its work:
+  :complete       a result (CallToolResult without isError; resultType
+                  \"complete\" in 2026-07-28)
+  :tool-error     a CallToolResult with isError true
+  :input-required 2026-07-28 InputRequiredResult (resultType \"input_required\")
+  :task           a task handle: 2025-11-25 CreateTaskResult, or the 2026-07-28
+                  Tasks extension (resultType \"task\"), only when tasks are
+                  advertised
+  :no-response    nothing: a request the client cancelled is not answered
+                  (notifications/cancelled)
+  :unexpressible  this revision has no way to say it in the answer"
+  [:complete :tool-error :input-required :task :no-response :unexpressible])
+
+(defn work-state->mcp-outcome
+  "(work-state, revision, tasks?) -> one of mcp-outcomes: how a tools/call
+  answer in `revision` reports work in that state. `tasks?` is true when the
+  task feature is in force (2025-11-25 tasks capability, or the 2026-07-28
+  io.modelcontextprotocol/tasks extension on both sides); it is ignored for
+  revisions before 2025-11-25, which have no tasks.
+
+  | work state       | 2024-11-05..2025-06-18 | 2025-11-25          | 2026-07-28                    |
+  |------------------|------------------------|---------------------|-------------------------------|
+  | completed        | :complete              | :complete           | :complete                     |
+  | failed, rejected | :tool-error            | :tool-error         | :tool-error                   |
+  | canceled         | :no-response           | :no-response        | :no-response                  |
+  | input-required   | :unexpressible         | :task or unexpr.    | :input-required               |
+  | auth-required    | :unexpressible         | :task or unexpr.    | :unexpressible (HTTP 401)     |
+  | submitted, working | :unexpressible       | :task or unexpr.    | :task or :unexpressible       |
+
+  Lossy: failed and rejected share :tool-error; a still-running call on a
+  revision without tasks cannot be reported in the answer at all (a server
+  then blocks, or answers :complete with a handle of its own, which MCP does
+  not define). The revision is a dated string (propolis.mcp.revisions); an
+  unknown one is read by date order."
+  [work-state revision tasks?]
+  (let [tasks-rev? (and tasks? (>= (compare revision "2025-11-25") 0))
+        modern? (>= (compare revision "2026-07-28") 0)]
+    (case work-state
+      :completed :complete
+      (:failed :rejected) :tool-error
+      :canceled :no-response
+      :input-required (cond modern? :input-required tasks-rev? :task :else :unexpressible)
+      :auth-required (if (and tasks-rev? (not modern?)) :task :unexpressible)
+      (:submitted :working) (if tasks-rev? :task :unexpressible)
+      nil)))
 
 ;; ---------------------------------------------------------------------------
 ;; Composed projections
