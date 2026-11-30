@@ -127,4 +127,68 @@
   :pins "ACP-CANCEL-001",
   :pass? true,
   :expected {:code -32800},
-  :actual {:code -32800}}}
+  :actual {:code -32800}},
+ "IC-MCP-001"
+ {:id "IC-MCP-001",
+  :pins "tools-call-error",
+  :pass? true,
+  :expected {:outcome :tool-error, :isError true, :valid? true},
+  :actual {:outcome :tool-error, :isError true, :valid? true}},
+ "IC-MCP-002"
+ {:id "IC-MCP-002",
+  :pins "sep-2164-resource-not-found",
+  :pass? true,
+  :expected {:code -32602, :data {:uri "file:///nope"}},
+  :actual {:code -32602, :data {:uri "file:///nope"}}},
+ "IC-MCP-003"
+ {:id "IC-MCP-003",
+  :pins "resources-read-text",
+  :pass? true,
+  :expected {:code -32002, :data {:uri "file:///nope"}},
+  :actual {:code -32002, :data {:uri "file:///nope"}}},
+ "IC-MCP-004"
+ {:id "IC-MCP-004",
+  :pins "server-stateless",
+  :pass? true,
+  :expected
+  {:code -32022,
+   :data {:supported ["2026-07-28"], :requested "1900-01-01"}},
+  :actual
+  {:code -32022,
+   :data {:supported ["2026-07-28"], :requested "1900-01-01"}}},
+ "IC-MCP-005"
+ {:id "IC-MCP-005",
+  :pins "server-initialize",
+  :pass? true,
+  :expected "2025-06-18",
+  :actual "2025-06-18"},
+ "IC-MCP-006"
+ {:id "IC-MCP-006",
+  :pins "tools-call-image",
+  :pass? true,
+  :expected true,
+  :actual true},
+ "IC-MCP-007"
+ {:id "IC-MCP-007",
+  :pins "tools-call-embedded-resource",
+  :pass? true,
+  :expected true,
+  :actual true},
+ "IC-MCP-008"
+ {:id "IC-MCP-008",
+  :pins "input-required-result-result-type",
+  :pass? true,
+  :expected :input-required,
+  :actual :input-required},
+ "IC-MCP-009"
+ {:id "IC-MCP-009",
+  :pins "caching",
+  :pass? true,
+  :expected true,
+  :actual true},
+ "IC-MCP-010"
+ {:id "IC-MCP-010",
+  :pins "tools-call-simple-text",
+  :pass? true,
+  :expected {"2026-07-28" "complete", "2025-06-18" nil},
+  :actual {"2026-07-28" "complete", "2025-06-18" nil}}}

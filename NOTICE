@@ -23,3 +23,23 @@ Protocol facts (error codes, enum values, method names) follow:
 
 The paused proto->malli generator and the vendored a2a.proto live on branch
 wip/codegen-paused; they are not part of this tree.
+
+MCP (Model Context Protocol). The propolis.mcp.* namespaces, the mcp-errors
+table and the MCP content and lifecycle projections follow the published
+schema of each dated revision, read from
+  modelcontextprotocol/modelcontextprotocol  https://github.com/modelcontextprotocol/modelcontextprotocol
+    commit 2bbace557bbf2cb5d03d6f9b48905415cd7607b0 (2026-11-24),
+    schema/{2024-11-05,2025-03-26,2025-06-18,2025-11-25,2026-07-28}/schema.ts
+    and docs/specification/2026-07-28/basic/versioning.mdx
+The specification is licensed Apache-2.0 (new contributions) / MIT (earlier
+contributions not yet relicensed); see that repository's LICENSE.
+test/golden/mcp/spec-examples-2026-07-28.edn holds the 44 official examples of
+schema/2026-07-28/examples/ at that commit, decoded to EDN.
+
+The :mcp rows of resources/propolis/conformance/tck-requirements.edn are the
+scenario ids of the official MCP conformance kit:
+  @modelcontextprotocol/conformance 0.2.0-alpha.12 (npm), gitHead
+    f44482ba17df816d3176962a11cdf36aec9bda00, https://github.com/modelcontextprotocol/conformance
+    requirements/2026-07-28.yaml (frozen at the revision's ship) and
+    requirements/2025-11-25.yaml (a reconstruction, per its own header)
+The kit is licensed MIT (package.json). Copyright its authors.

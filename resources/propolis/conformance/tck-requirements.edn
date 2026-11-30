@@ -1,6 +1,7 @@
 ;; Snapshot of the official TCK requirement ids. Regenerate only on a TCK bump.
 ;; a2a-tck commit 5e6f37c2d38eb3d7684686243c34d365c83df49b (tck/requirements/*.py), Apache-2.0
 ;; acp-tck tag v0.5.0 commit 7c71c4d (src/tck/v1/requirements.py), Apache-2.0
+;; @modelcontextprotocol/conformance 0.2.0-alpha.12 gitHead f44482b (requirements/{2026-07-28,2025-11-25}.yaml), MIT
 {:a2a [
   {:id "CARD-DISC-001" :section "8.1" :level :must :group :agent-card :title "Agent Card must be available"}
   {:id "CARD-PROTO-001" :section "8.3" :level :must :group :agent-card :title "AgentCard must properly declare supported protocols"}
@@ -271,4 +272,113 @@
   {:id "ACP-STDERR-001" :tier :informational :capability nil :text "The byte count of stderr output observed during an ordinary exchange is reported for information only, never a"}
   {:id "ACP-INFO-PARSE-001" :tier :informational :capability nil :text "Behaviour on a malformed (non-JSON) stdin line is recorded -- reply -32700 with id: null, reply otherwise, or "}
   {:id "ACP-INFO-INVALIDREQ-001" :tier :informational :capability nil :text "Behaviour on a syntactically-valid JSON value that is not a JSON-RPC envelope ({\"foo\": \"bar\"}) is recorded"}
+ ]
+ ;; MCP conformance kit @modelcontextprotocol/conformance 0.2.0-alpha.12 (gitHead f44482ba17df816d3176962a11cdf36aec9bda00),
+ ;; requirements/2026-07-28.yaml (frozen) and requirements/2025-11-25.yaml (reconstructed), MIT.
+ ;; :sets {revision :required|:not-scored}; :reasons {revision reason} for not-scored rows. Ids are scenario names.
+ :mcp [
+  {:id "auth/authorization-server-migration", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/basic-cimd", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/client-credentials-basic", :leg :client, :reasons {"2026-07-28" :extension, "2025-11-25" :extension}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "auth/client-credentials-jwt", :leg :client, :reasons {"2026-07-28" :extension, "2025-11-25" :extension}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "auth/dpop", :leg :client, :reasons {"2026-07-28" :extension, "2025-11-25" :extension}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "auth/dpop-nonce", :leg :client, :reasons {"2026-07-28" :extension, "2025-11-25" :extension}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "auth/enterprise-managed-authorization", :leg :client, :reasons {"2026-07-28" :extension, "2025-11-25" :extension}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "auth/iss-normalized", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/iss-not-advertised", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/iss-supported", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/iss-supported-missing", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/iss-unexpected", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/iss-wrong-issuer", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/metadata-default", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/metadata-issuer-mismatch", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/metadata-var1", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/metadata-var2", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/metadata-var3", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/offline-access-not-supported", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/offline-access-scope", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/pre-registration", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/resource-mismatch", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "auth/scope-from-scopes-supported", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/scope-from-www-authenticate", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/scope-omitted-when-undefined", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/scope-retry-limit", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/scope-step-up", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/token-endpoint-auth-basic", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/token-endpoint-auth-none", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/token-endpoint-auth-post", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "auth/wif-jwt-bearer", :leg :client, :reasons {"2026-07-28" :extension, "2025-11-25" :extension}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "caching", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "completion-complete", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "dns-rebinding-protection", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "elicitation-sep1034-client-defaults", :leg :client, :sets {"2025-11-25" :required}}
+  {:id "elicitation-sep1034-defaults", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "elicitation-sep1330-enums", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "http-custom-header-server-validation", :leg :server, :reasons {"2026-07-28" :pending}, :sets {"2026-07-28" :not-scored}}
+  {:id "http-custom-headers", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "http-header-validation", :leg :server, :reasons {"2026-07-28" :pending}, :sets {"2026-07-28" :not-scored}}
+  {:id "http-invalid-tool-headers", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "http-standard-headers", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "initialize", :leg :client, :sets {"2025-11-25" :required}}
+  {:id "input-required-result-basic-elicitation", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-basic-list-roots", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-basic-sampling", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-capability-check", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-ignore-extra-params", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-missing-input-response", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-multi-round", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-multiple-input-requests", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-non-tool-request", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-request-state", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-result-type", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-tampered-state", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-unsupported-methods", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "input-required-result-validate-input", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "json-schema-2020-12", :leg :server, :reasons {"2026-07-28" :pending, "2025-11-25" :pending}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "json-schema-2020-12-preservation", :leg :client, :reasons {"2026-07-28" :added-after-release, "2025-11-25" :added-after-release}, :sets {"2026-07-28" :not-scored, "2025-11-25" :not-scored}}
+  {:id "json-schema-ref-no-deref", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "logging-set-level", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "ping", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "prompts-get-embedded-resource", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "prompts-get-simple", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "prompts-get-with-args", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "prompts-get-with-image", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "prompts-list", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "request-metadata", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "resources-list", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "resources-read-binary", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "resources-read-text", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "resources-subscribe", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "resources-templates-read", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "resources-unsubscribe", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "sep-2164-resource-not-found", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "sep-2322-client-request-state", :leg :client, :sets {"2026-07-28" :required}}
+  {:id "server-initialize", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "server-session-lifecycle", :leg :server, :reasons {"2025-11-25" :added-after-release}, :sets {"2025-11-25" :not-scored}}
+  {:id "server-sse-multiple-streams", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "server-sse-polling", :leg :server, :reasons {"2025-11-25" :pending}, :sets {"2025-11-25" :not-scored}}
+  {:id "server-stateless", :leg :server, :sets {"2026-07-28" :required}}
+  {:id "sse-retry", :leg :client, :sets {"2025-11-25" :required}}
+  {:id "tasks-capability-negotiation", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-dispatch-and-envelope", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-lifecycle", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-mrtr-composition", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-mrtr-input", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-request-headers", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-request-state-removal", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-required-task-error", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-status-notifications", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tasks-wire-fields", :leg :server, :reasons {"2026-07-28" :extension}, :sets {"2026-07-28" :not-scored}}
+  {:id "tools-call-audio", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools-call-elicitation", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "tools-call-embedded-resource", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools-call-error", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools-call-image", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools-call-mixed-content", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools-call-sampling", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "tools-call-simple-text", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools-call-with-logging", :leg :server, :sets {"2025-11-25" :required}}
+  {:id "tools-call-with-progress", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools-list", :leg :server, :sets {"2026-07-28" :required, "2025-11-25" :required}}
+  {:id "tools_call", :leg :client, :sets {"2026-07-28" :required, "2025-11-25" :required}}
  ]}

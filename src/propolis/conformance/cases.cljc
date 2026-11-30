@@ -14,7 +14,11 @@
   (:require [propolis.core.jsonrpc :as jsonrpc]
             [propolis.core.errors :as errors]
             [propolis.core.lifecycle :as life]
-            [propolis.core.content :as content]))
+            [propolis.core.content :as content]
+            [malli.core :as m]
+            [propolis.mcp.revisions :as mcp-rev]
+            [propolis.mcp.results :as results]
+            [propolis.mcp.schema :as mcp-schema]))
 
 (def cases
   [;; --- A2A: lifecycle rules (a2a-tck core_operations)
@@ -83,7 +87,42 @@
     :block {:type "resource_link" :uri "file:///tmp/a.txt" :name "a.txt"} :expect true}
    {:id "IC-ACP-007" :pins "ACP-CANCEL-001" :check :error-code
     :doc "A cancelled request (not turn) is -32800."
-    :error :acp/request-cancelled :expect {:code -32800}}])
+    :error :acp/request-cancelled :expect {:code -32800}}
+
+   ;; --- MCP (conformance kit 0.2.0-alpha.12 scenario ids)
+   {:id "IC-MCP-001" :pins "tools-call-error" :check :mcp-tool-error
+    :doc "Failed work is a CallToolResult with isError true, not a JSON-RPC error."
+    :work-state :failed :revision "2025-06-18" :expect {:outcome :tool-error :isError true :valid? true}}
+   {:id "IC-MCP-002" :pins "sep-2164-resource-not-found" :check :mcp-resource-not-found
+    :doc "On 2026-07-28 an unknown resource is -32602 with data.uri."
+    :revision "2026-07-28" :uri "file:///nope" :expect {:code -32602 :data {:uri "file:///nope"}}}
+   {:id "IC-MCP-003" :pins "resources-read-text" :check :mcp-resource-not-found
+    :doc "Before 2026-07-28 an unknown resource is -32002."
+    :revision "2025-11-25" :uri "file:///nope" :expect {:code -32002 :data {:uri "file:///nope"}}}
+   {:id "IC-MCP-004" :pins "server-stateless" :check :mcp-negotiate
+    :doc "A modern request naming an unsupported version is -32022 listing the supported ones."
+    :supported ["2026-07-28"] :via :meta :requested "1900-01-01"
+    :expect {:code -32022 :data {:supported ["2026-07-28"] :requested "1900-01-01"}}}
+   {:id "IC-MCP-005" :pins "server-initialize" :check :mcp-negotiate
+    :doc "initialize with an unknown version gets the server's newest legacy version."
+    :supported ["2026-07-28" "2025-06-18" "2025-03-26"] :via :initialize :requested "2099-01-01"
+    :expect "2025-06-18"}
+   {:id "IC-MCP-006" :pins "tools-call-image" :check :mcp-content
+    :doc "An image block keeps data and mimeType through neutral content."
+    :block {:type "image" :data "aW1n" :mimeType "image/png"} :revision "2026-07-28" :expect true}
+   {:id "IC-MCP-007" :pins "tools-call-embedded-resource" :check :mcp-content
+    :doc "An embedded text resource survives the round trip through neutral content."
+    :block {:type "resource" :resource {:uri "file:///r" :text "body" :mimeType "text/plain"}}
+    :revision "2025-11-25" :expect true}
+   {:id "IC-MCP-008" :pins "input-required-result-result-type" :check :mcp-outcome
+    :doc "Work waiting for input is an InputRequiredResult on 2026-07-28."
+    :work-state :input-required :revision "2026-07-28" :expect :input-required}
+   {:id "IC-MCP-009" :pins "caching" :check :mcp-cacheable
+    :doc "A 2026-07-28 resources/read result carries ttlMs and cacheScope."
+    :revision "2026-07-28" :expect true}
+   {:id "IC-MCP-010" :pins "tools-call-simple-text" :check :mcp-result-type
+    :doc "A 2026-07-28 tool result says resultType complete; a 2025-06-18 one has no resultType."
+    :expect {"2026-07-28" "complete" "2025-06-18" nil}}])
 
 ;; ---------------------------------------------------------------------------
 ;; Checks (pure)
@@ -132,6 +171,35 @@
 
 (defmethod check :acp-content [{:keys [block]}]
   (= block (content/->acp-block (content/acp-block->block block))))
+
+(defmethod check :mcp-tool-error [{:keys [work-state revision]}]
+  (let [outcome (life/work-state->mcp-outcome work-state revision false)
+        r (results/call-tool-result revision [(content/->mcp-content (content/text "boom"))]
+                                    {:error? (= :tool-error outcome)})]
+    {:outcome outcome :isError (:isError r)
+     :valid? (m/validate (mcp-schema/schema-for :call-tool-result revision) r)}))
+
+(defmethod check :mcp-resource-not-found [{:keys [revision uri]}]
+  (select-keys (results/resource-not-found revision uri) [:code :data]))
+
+(defmethod check :mcp-negotiate [{:keys [supported via requested]}]
+  (let [r (mcp-rev/negotiate supported via requested)]
+    (if (errors/error? r) (select-keys r [:code :data]) r)))
+
+(defmethod check :mcp-content [{:keys [block revision]}]
+  (let [out (content/->mcp-content (content/mcp-content->block block))]
+    (and (= block out) (m/validate (mcp-schema/schema-for :content-block revision) out))))
+
+(defmethod check :mcp-outcome [{:keys [work-state revision]}]
+  (life/work-state->mcp-outcome work-state revision false))
+
+(defmethod check :mcp-cacheable [{:keys [revision]}]
+  (let [r (results/read-resource-result revision [{:uri "file:///r" :text "t"}])]
+    (and (contains? r :ttlMs) (contains? r :cacheScope)
+         (m/validate (mcp-schema/schema-for :read-resource-result revision) r))))
+
+(defmethod check :mcp-result-type [{:keys [expect]}]
+  (into {} (map (fn [v] [v (:resultType (results/call-tool-result v []))])) (keys expect)))
 
 (defn run-case [c]
   (let [actual (check c)]

@@ -22,4 +22,16 @@
  "IC-ACP-004" "cancelled",
  "IC-ACP-005" true,
  "IC-ACP-006" true,
- "IC-ACP-007" {:code -32800}}
+ "IC-ACP-007" {:code -32800},
+ "IC-MCP-001" {:outcome :tool-error, :isError true, :valid? true},
+ "IC-MCP-002" {:code -32602, :data {:uri "file:///nope"}},
+ "IC-MCP-003" {:code -32002, :data {:uri "file:///nope"}},
+ "IC-MCP-004"
+ {:code -32022,
+  :data {:supported ["2026-07-28"], :requested "1900-01-01"}},
+ "IC-MCP-005" "2025-06-18",
+ "IC-MCP-006" true,
+ "IC-MCP-007" true,
+ "IC-MCP-008" :input-required,
+ "IC-MCP-009" true,
+ "IC-MCP-010" {"2026-07-28" "complete", "2025-06-18" nil}}
