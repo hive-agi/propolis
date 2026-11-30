@@ -1,0 +1,255 @@
+;; The official 2026-07-28 schema examples, decoded with keyword keys.
+;; Source: github.com/modelcontextprotocol/modelcontextprotocol commit
+;; 2bbace557bbf2cb5d03d6f9b48905415cd7607b0, schema/2026-07-28/examples/<Type>/<name>.json
+;; Key: "<Type>/<name>". Regenerate only on a spec bump.
+{"AudioContent/audio-wav-content"
+ {:type "audio",
+  :data "UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=",
+  :mimeType "audio/wav"},
+ "CallToolRequestParams/get-weather-tool-call-params"
+ {:_meta
+  #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                            :clientInfo
+                            {:name "ExampleClient", :version "1.0.0"},
+                            :clientCapabilities {}},
+  :name "get_weather",
+  :arguments {:location "New York"}},
+ "CallToolRequestParams/tool-call-params-with-progress-token"
+ {:_meta
+  {:io.modelcontextprotocol/protocolVersion "2026-07-28",
+   :io.modelcontextprotocol/clientInfo
+   {:name "ExampleClient", :version "1.0.0"},
+   :io.modelcontextprotocol/clientCapabilities {},
+   :progressToken "oivaizmir"},
+  :name "build_simulation",
+  :arguments {:city "Micropolis"}},
+ "CallToolResult/invalid-tool-input-error"
+ {:resultType "complete",
+  :content
+  [{:type "text",
+    :text
+    "Invalid departure date: must be in the future. Current date is 08/08/2025."}],
+  :isError true},
+ "CallToolResult/missing-required-argument-error"
+ {:resultType "complete",
+  :content
+  [{:type "text",
+    :text
+    "Invalid arguments for tool calculate: Missing required property 'expression'"}],
+  :isError true},
+ "CallToolResult/result-with-array-structured-content"
+ {:resultType "complete",
+  :content
+  [{:type "text",
+    :text
+    "Found 2 users: Alice (alice@example.com) and Bob (bob@example.com)."}],
+  :structuredContent
+  [{:id "1", :name "Alice", :email "alice@example.com"}
+   {:id "2", :name "Bob", :email "bob@example.com"}]},
+ "CallToolResult/result-with-structured-content"
+ {:resultType "complete",
+  :content
+  [{:type "text",
+    :text
+    "{\"temperature\": 22.5, \"conditions\": \"Partly cloudy\", \"humidity\": 65}"}],
+  :structuredContent
+  {:temperature 22.5, :conditions "Partly cloudy", :humidity 65}},
+ "CallToolResult/result-with-unstructured-text"
+ {:resultType "complete",
+  :content
+  [{:type "text",
+    :text
+    "Current weather in New York:\nTemperature: 72°F\nConditions: Partly cloudy"}],
+  :isError false},
+ "ClientCapabilities/elicitation-form-and-url-mode-support"
+ {:elicitation {:form {}, :url {}}},
+ "ClientCapabilities/elicitation-form-only-implicit" {:elicitation {}},
+ "ClientCapabilities/extensions-ui-mime-types"
+ {:extensions
+  #:io.modelcontextprotocol{:ui
+                            {:mimeTypes
+                             ["text/html;profile=mcp-app"]}}},
+ "ClientCapabilities/roots-minimum-baseline-support" {:roots {}},
+ "ClientCapabilities/sampling-context-inclusion-support-deprecated"
+ {:sampling {:context {}}},
+ "ClientCapabilities/sampling-minimum-baseline-support" {:sampling {}},
+ "ClientCapabilities/sampling-tool-use-support"
+ {:sampling {:tools {}}},
+ "DiscoverResult/server-capabilities-discovery"
+ {:resultType "complete",
+  :supportedVersions ["2026-07-28"],
+  :capabilities {:tools {}, :resources {}},
+  :_meta
+  #:io.modelcontextprotocol{:serverInfo
+                            {:name "ExampleServer", :version "1.0.0"}},
+  :instructions
+  "This server provides weather and resource utilities. Prefer `get_weather` for forecast lookups.",
+  :ttlMs 3600000,
+  :cacheScope "public"},
+ "EmbeddedResource/embedded-file-resource-with-annotations"
+ {:type "resource",
+  :resource
+  {:uri "file:///project/src/main.rs",
+   :mimeType "text/x-rust",
+   :text "fn main() {\n    println!(\"Hello world!\");\n}"},
+  :annotations
+  {:audience ["user" "assistant"],
+   :priority 0.7,
+   :lastModified "2025-05-03T14:30:00Z"}},
+ "HeaderMismatchError/header-mismatch"
+ {:jsonrpc "2.0",
+  :id 1,
+  :error
+  {:code -32020,
+   :message
+   "Header mismatch: Mcp-Name header value 'foo' does not match body value 'bar'"}},
+ "ImageContent/image-png-content-with-annotations"
+ {:type "image",
+  :data
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  :mimeType "image/png",
+  :annotations {:audience ["user"], :priority 0.9}},
+ "InputRequiredResult/input-required-result-with-elicitation-and-sampling-and-request-state"
+ {:resultType "input_required",
+  :inputRequests
+  {:github_login
+   {:method "elicitation/create",
+    :params
+    {:message "Please provide your GitHub username",
+     :requestedSchema
+     {:type "object",
+      :properties {:name {:type "string"}},
+      :required ["name"]}}},
+   :capital_of_france
+   {:method "sampling/createMessage",
+    :params
+    {:messages
+     [{:role "user",
+       :content
+       {:type "text", :text "What is the capital of France?"}}],
+     :maxTokens 100}}},
+  :requestState "eyJsb2NhdGlvbiI6Ik5ldyBZb3JrIn0"},
+ "InputRequiredResult/input-required-result-with-request-state-only"
+ {:resultType "input_required",
+  :requestState
+  "eyJwcm9ncmVzcyI6IjUwJSIsInN0YXRlIjoicHJvY2Vzc2luZyJ9"},
+ "MissingRequiredClientCapabilityError/missing-elicitation-capability"
+ {:jsonrpc "2.0",
+  :id 1,
+  :error
+  {:code -32021,
+   :message
+   "Server requires the elicitation capability for this request",
+   :data {:requiredCapabilities {:elicitation {}}}}},
+ "ReadResourceResult/file-resource-contents"
+ {:resultType "complete",
+  :contents
+  [{:uri "file:///project/src/main.rs",
+    :mimeType "text/x-rust",
+    :text "fn main() {\n    println!(\"Hello world!\");\n}"}],
+  :ttlMs 60000,
+  :cacheScope "private"},
+ "Resource/file-resource-with-annotations"
+ {:uri "file:///project/README.md",
+  :name "README.md",
+  :title "Project Documentation",
+  :mimeType "text/markdown",
+  :annotations
+  {:audience ["user"],
+   :priority 0.8,
+   :lastModified "2025-01-12T15:00:58Z"}},
+ "ResourceLink/file-resource-link"
+ {:type "resource_link",
+  :uri "file:///project/src/main.rs",
+  :name "main.rs",
+  :description "Primary application entry point",
+  :mimeType "text/x-rust"},
+ "ServerCapabilities/completions-minimum-baseline-support"
+ {:completions {}},
+ "ServerCapabilities/extensions-tasks"
+ {:extensions #:io.modelcontextprotocol{:tasks {}}},
+ "ServerCapabilities/logging-minimum-baseline-support" {:logging {}},
+ "ServerCapabilities/prompts-list-changed-notifications"
+ {:prompts {:listChanged true}},
+ "ServerCapabilities/prompts-minimum-baseline-support" {:prompts {}},
+ "ServerCapabilities/resources-all-notifications"
+ {:resources {:subscribe true, :listChanged true}},
+ "ServerCapabilities/resources-list-changed-notifications-only"
+ {:resources {:listChanged true}},
+ "ServerCapabilities/resources-minimum-baseline-support"
+ {:resources {}},
+ "ServerCapabilities/resources-subscription-to-individual-resource-updates-only"
+ {:resources {:subscribe true}},
+ "ServerCapabilities/tools-list-changed-notifications"
+ {:tools {:listChanged true}},
+ "ServerCapabilities/tools-minimum-baseline-support" {:tools {}},
+ "TextContent/text-content" {:type "text", :text "Tool result text"},
+ "Tool/tool-with-array-output-schema"
+ {:name "list_users",
+  :title "User List",
+  :description "Returns a list of all users",
+  :inputSchema {:type "object", :properties {}},
+  :outputSchema
+  {:type "array",
+   :items
+   {:type "object",
+    :properties
+    {:id {:type "string", :description "User ID"},
+     :name {:type "string", :description "User name"},
+     :email {:type "string", :description "User email"}},
+    :required ["id" "name" "email"]}}},
+ "Tool/tool-with-composition-input-schema"
+ {:name "find_resource",
+  :title "Resource Finder",
+  :description "Find a resource by ID or name",
+  :inputSchema
+  {:type "object",
+   :properties
+   {:id {:type "string", :description "Resource ID"},
+    :name {:type "string", :description "Resource name"}},
+   :oneOf [{:required ["id"]} {:required ["name"]}]}},
+ "Tool/with-default-2020-12-input-schema"
+ {:name "calculate_sum",
+  :description "Add two numbers",
+  :inputSchema
+  {:type "object",
+   :properties {:a {:type "number"}, :b {:type "number"}},
+   :required ["a" "b"]}},
+ "Tool/with-explicit-draft-07-input-schema"
+ {:name "calculate_sum",
+  :description "Add two numbers",
+  :inputSchema
+  {:$schema "http://json-schema.org/draft-07/schema#",
+   :type "object",
+   :properties {:a {:type "number"}, :b {:type "number"}},
+   :required ["a" "b"]}},
+ "Tool/with-no-parameters"
+ {:name "get_current_time",
+  :description "Returns the current server time",
+  :inputSchema {:type "object", :additionalProperties false}},
+ "Tool/with-output-schema-for-structured-content"
+ {:name "get_weather_data",
+  :title "Weather Data Retriever",
+  :description "Get current weather data for a location",
+  :inputSchema
+  {:type "object",
+   :properties
+   {:location {:type "string", :description "City name or zip code"}},
+   :required ["location"]},
+  :outputSchema
+  {:type "object",
+   :properties
+   {:temperature
+    {:type "number", :description "Temperature in celsius"},
+    :conditions
+    {:type "string", :description "Weather conditions description"},
+    :humidity {:type "number", :description "Humidity percentage"}},
+   :required ["temperature" "conditions" "humidity"]}},
+ "UnsupportedProtocolVersionError/unsupported-version"
+ {:jsonrpc "2.0",
+  :id 1,
+  :error
+  {:code -32022,
+   :message "Unsupported protocol version",
+   :data
+   {:supported ["2026-07-28" "2025-11-25"], :requested "1900-01-01"}}}}

@@ -1,0 +1,30 @@
+{"read 2025-06-18"
+ {:contents [{:uri "u", :text "t", :mimeType "application/json"}]},
+ "read 2026-07-28"
+ {:contents [{:uri "u", :text "t"}],
+  :resultType "complete",
+  :ttlMs 1000,
+  :cacheScope "public"},
+ "initialize 2025-06-18"
+ {:protocolVersion "2025-06-18",
+  :capabilities {:tools {:listChanged true}, :resources {}},
+  :serverInfo {:name "autonomous", :version "1"},
+  :instructions "hi"},
+ "discover"
+ {:resultType "complete",
+  :supportedVersions ["2026-07-28"],
+  :capabilities {:tools {}},
+  :ttlMs 0,
+  :cacheScope "private",
+  :_meta
+  #:io.modelcontextprotocol{:serverInfo {:name "s", :version "1"}}},
+ "not found 2025-11-25"
+ {:propolis/error :mcp/resource-not-found,
+  :code -32002,
+  :message "Resource not found",
+  :data {:uri "file:///x"}},
+ "not found 2026-07-28"
+ {:propolis/error :jsonrpc/invalid-params,
+  :code -32602,
+  :message "Resource not found",
+  :data {:uri "file:///x"}}}
