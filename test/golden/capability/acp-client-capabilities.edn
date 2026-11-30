@@ -1,0 +1,29 @@
+{"[:elicitor :fs :permission :terminals]"
+ {:fs {:readTextFile true, :writeTextFile true},
+  :terminal true,
+  :elicitation {:form {}}},
+ "[:elicitor :fs :permission]"
+ {:fs {:readTextFile true, :writeTextFile true},
+  :elicitation {:form {}}},
+ "[:elicitor :fs :terminals]"
+ {:fs {:readTextFile true, :writeTextFile true},
+  :terminal true,
+  :elicitation {:form {}}},
+ "[:elicitor :fs]"
+ {:fs {:readTextFile true, :writeTextFile true},
+  :elicitation {:form {}}},
+ "[:elicitor :permission :terminals]"
+ {:terminal true, :elicitation {:form {}}},
+ "[:elicitor :permission]" {:elicitation {:form {}}},
+ "[:elicitor :terminals]" {:terminal true, :elicitation {:form {}}},
+ "[:elicitor]" {:elicitation {:form {}}},
+ "[:fs :permission :terminals]"
+ {:fs {:readTextFile true, :writeTextFile true}, :terminal true},
+ "[:fs :permission]" {:fs {:readTextFile true, :writeTextFile true}},
+ "[:fs :terminals]"
+ {:fs {:readTextFile true, :writeTextFile true}, :terminal true},
+ "[:fs]" {:fs {:readTextFile true, :writeTextFile true}},
+ "[:permission :terminals]" {:terminal true},
+ "[:permission]" {},
+ "[:terminals]" {:terminal true},
+ "[]" {}}

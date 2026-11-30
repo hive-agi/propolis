@@ -1,0 +1,11 @@
+{"" nil,
+ "TASK_STATE_AUTH_REQUIRED" "end_turn",
+ "TASK_STATE_CANCELED" "cancelled",
+ "TASK_STATE_COMPLETED" "end_turn",
+ "TASK_STATE_FAILED" "max_turn_requests",
+ "TASK_STATE_INPUT_REQUIRED" "end_turn",
+ "TASK_STATE_REJECTED" "refusal",
+ "TASK_STATE_SUBMITTED" nil,
+ "TASK_STATE_UNSPECIFIED" nil,
+ "TASK_STATE_WORKING" nil,
+ "working" nil}

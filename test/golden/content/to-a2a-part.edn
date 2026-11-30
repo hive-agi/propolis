@@ -1,0 +1,21 @@
+{"audio" {:raw "YXU=", :mediaType "audio/wav", :metadata {:m 1}},
+ "data" {:data {:a 1}},
+ "data with media" {:data [1 2], :mediaType "application/json"},
+ "file bytes" {:raw "aGk=", :mediaType "text/plain"},
+ "file bytes named"
+ {:raw "aGk=", :mediaType "text/plain", :filename "a.txt"},
+ "file uri" {:url "https://x/a.pdf", :mediaType "application/pdf"},
+ "file uri bare" {:url "https://x/a.pdf"},
+ "file uri named" {:url "file:///a", :filename "a"},
+ "image" {:raw "aW1n", :mediaType "image/png"},
+ "resource" #:propolis{:unsupported :resource},
+ "resource-link" {:url "file:///r"},
+ "resource-link bare" {:url "file:///r"},
+ "resource-link no name" {:url "file:///r", :filename "f"},
+ "text" {:text "hi"},
+ "text with common"
+ {:text "hi",
+  :mediaType "text/plain",
+  :filename "a.txt",
+  :metadata {:k 1}},
+ "unknown kind" #:propolis{:unsupported :video}}

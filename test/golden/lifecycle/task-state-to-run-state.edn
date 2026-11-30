@@ -1,0 +1,11 @@
+{"" nil,
+ "TASK_STATE_AUTH_REQUIRED" :running,
+ "TASK_STATE_CANCELED" :cancelled,
+ "TASK_STATE_COMPLETED" :succeeded,
+ "TASK_STATE_FAILED" :failed,
+ "TASK_STATE_INPUT_REQUIRED" :running,
+ "TASK_STATE_REJECTED" :failed,
+ "TASK_STATE_SUBMITTED" :queued,
+ "TASK_STATE_UNSPECIFIED" nil,
+ "TASK_STATE_WORKING" :running,
+ "working" nil}

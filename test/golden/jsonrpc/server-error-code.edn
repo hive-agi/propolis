@@ -1,0 +1,10 @@
+{"-31999" false,
+ "-32000" true,
+ "-32050" true,
+ "-32099" true,
+ "-32100" false,
+ "-32601" false,
+ "0" false,
+ "double" false,
+ "nil" false,
+ "string" false}

@@ -130,3 +130,10 @@
 (defn task-state->stop-reason [ts] (some-> ts task-state->work-state work-state->stop-reason))
 (defn stop-reason->task-state [sr] (some-> sr stop-reason->work-state work-state->task-state))
 (defn run-state->stop-reason [rs] (some-> rs run-state->work-state work-state->stop-reason))
+
+(defn stop-reason->run-state
+  "StopReason -> RunState, through WorkState: the reverse direction of
+  run-state->stop-reason. Total over StopReason (nil outside it). Lossy as its
+  two tables: max_tokens, max_turn_requests and refusal all read as :failed."
+  [sr]
+  (some-> sr stop-reason->work-state work-state->run-state))
