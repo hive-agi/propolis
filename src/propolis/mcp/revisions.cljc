@@ -23,7 +23,7 @@
 (def revisions
   "revision -> {:era :features :content-types :structured-content
   :resource-not-found}. :features is the closed set of capabilities that
-  revision's schema defines (see `feature-keys`); :content-types are the
+  revision's schema defines (e.g. :initialize, :tools, :output-schema, :discover); :content-types are the
   CallToolResult content discriminators; :structured-content is :object when
   structuredContent must be a JSON object, :any when the schema types it
   `unknown`; :resource-not-found is the code for an unknown resource uri."
