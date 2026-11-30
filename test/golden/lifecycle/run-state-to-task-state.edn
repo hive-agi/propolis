@@ -1,0 +1,7 @@
+{"" nil,
+ ":bogus" nil,
+ ":cancelled" "TASK_STATE_CANCELED",
+ ":failed" "TASK_STATE_FAILED",
+ ":queued" "TASK_STATE_SUBMITTED",
+ ":running" "TASK_STATE_WORKING",
+ ":succeeded" "TASK_STATE_COMPLETED"}

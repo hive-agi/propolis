@@ -1,0 +1,7 @@
+{"" nil,
+ "cancelled" "TASK_STATE_CANCELED",
+ "end_turn" "TASK_STATE_COMPLETED",
+ "max_tokens" "TASK_STATE_FAILED",
+ "max_turn_requests" "TASK_STATE_FAILED",
+ "refusal" "TASK_STATE_REJECTED",
+ "stop" nil}

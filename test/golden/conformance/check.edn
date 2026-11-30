@@ -1,0 +1,25 @@
+{"IC-A2A-001" -32004,
+ "IC-A2A-002" :ok,
+ "IC-A2A-003" -32002,
+ "IC-A2A-004" :ok,
+ "IC-A2A-005"
+ #{"TASK_STATE_CANCELED"
+   "TASK_STATE_FAILED"
+   "TASK_STATE_REJECTED"
+   "TASK_STATE_COMPLETED"},
+ "IC-A2A-006" {:code -32001, :http 404, :grpc "NOT_FOUND"},
+ "IC-A2A-007" true,
+ "IC-A2A-008"
+ {:reason "VERSION_NOT_SUPPORTED", :domain "a2a-protocol.org"},
+ "IC-A2A-009" :text,
+ "IC-A2A-010" nil,
+ "IC-A2A-011" nil,
+ "IC-A2A-012" false,
+ "IC-A2A-013" :invalid,
+ "IC-ACP-001" :invalid,
+ "IC-ACP-002" :notification,
+ "IC-ACP-003" {:code -32601},
+ "IC-ACP-004" "cancelled",
+ "IC-ACP-005" true,
+ "IC-ACP-006" true,
+ "IC-ACP-007" {:code -32800}}

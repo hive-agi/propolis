@@ -1,0 +1,7 @@
+{"" nil,
+ ":bogus" nil,
+ ":cancelled" "cancelled",
+ ":failed" "max_turn_requests",
+ ":queued" nil,
+ ":running" nil,
+ ":succeeded" "end_turn"}

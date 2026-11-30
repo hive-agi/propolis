@@ -1,0 +1,12 @@
+{"" false,
+ ":auth-required" false,
+ ":bogus" false,
+ ":canceled" true,
+ ":completed" true,
+ ":failed" true,
+ ":input-required" false,
+ ":queued" false,
+ ":rejected" true,
+ ":submitted" false,
+ ":working" false,
+ "TASK_STATE_WORKING" false}

@@ -3,9 +3,19 @@
          metosin/malli       {:mvn/version "0.20.3"}}
  :aliases
  {;; clojure -M:test  -> runs every *-test ns under test/ (core only, no SDK)
-  :test {:extra-paths ["test"]
-         :extra-deps  {org.clojure/test.check {:mvn/version "1.1.1"}}
+  ;; hive-test (trifecta, mutation, golden) and hive-schemas (schema-derived
+  ;; trifectas) are TEST-only: they never reach the published pom.
+  :test {:extra-paths ["test" "examples"]
+         :extra-deps  {org.clojure/test.check         {:mvn/version "1.1.3"}
+                       io.github.hive-agi/hive-test    {:mvn/version "0.5.2"}
+                       io.github.hive-agi/hive-schemas {:mvn/version "0.2.2"}}
          :main-opts   ["-m" "propolis.test-runner"]}
+
+  ;; Runnable examples: clojure -M:examples -m propolis.examples.a2a-data
+  ;; The SDK ones live apart so the core suite never loads a2a-java:
+  ;; clojure -M:sdk:examples-sdk -m propolis.examples.sdk-handler
+  :examples {:extra-paths ["examples"]}
+  :examples-sdk {:extra-paths ["examples-sdk"]}
 
   ;; Clojars publishing via hive-build. version = ./VERSION, coordinates = ./version.edn.
   :build {:deps       {io.github.hive-agi/hive-build {:mvn/version "0.3.3"}}
@@ -19,7 +29,7 @@
                       org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}}}
 
   ;; clojure -M:sdk:sdk-test:test -> core tests plus the SDK codec/adapter tests
-  :sdk-test {:extra-paths ["test-sdk"]
+  :sdk-test {:extra-paths ["test-sdk" "examples-sdk"]
              :extra-deps  {org.slf4j/slf4j-nop {:mvn/version "2.0.17"}}}
 
   ;; one dev REPL: clojure -M:sdk:sdk-test:test:nrepl

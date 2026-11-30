@@ -1,0 +1,17 @@
+{"[:catalog :prompter :restore]"
+ {:loadSession true,
+  :sessionCapabilities {:list {}, :delete {}, :close {}, :resume {}}},
+ "[:catalog :prompter]"
+ {:loadSession false,
+  :sessionCapabilities {:list {}, :delete {}, :close {}}},
+ "[:catalog :restore]"
+ {:loadSession true,
+  :sessionCapabilities {:list {}, :delete {}, :close {}, :resume {}}},
+ "[:catalog]"
+ {:loadSession false,
+  :sessionCapabilities {:list {}, :delete {}, :close {}}},
+ "[:prompter :restore]"
+ {:loadSession true, :sessionCapabilities {:resume {}}},
+ "[:prompter]" {:loadSession false, :sessionCapabilities {}},
+ "[:restore]" {:loadSession true, :sessionCapabilities {:resume {}}},
+ "[]" {:loadSession false, :sessionCapabilities {}}}

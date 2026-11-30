@@ -1,0 +1,131 @@
+{":a2a/content-type-not-supported"
+ {:propolis/error :a2a/content-type-not-supported,
+  :code -32005,
+  :message "Incompatible content types",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "CONTENT_TYPE_NOT_SUPPORTED",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/extended-agent-card-not-configured"
+ {:propolis/error :a2a/extended-agent-card-not-configured,
+  :code -32007,
+  :message "Extended agent card is not configured",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "EXTENDED_AGENT_CARD_NOT_CONFIGURED",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/extension-support-required"
+ {:propolis/error :a2a/extension-support-required,
+  :code -32008,
+  :message "A required extension is not supported",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "EXTENSION_SUPPORT_REQUIRED",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/invalid-agent-response"
+ {:propolis/error :a2a/invalid-agent-response,
+  :code -32006,
+  :message "Invalid agent response",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "INVALID_AGENT_RESPONSE",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/push-notification-not-supported"
+ {:propolis/error :a2a/push-notification-not-supported,
+  :code -32003,
+  :message "Push Notification is not supported",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "PUSH_NOTIFICATION_NOT_SUPPORTED",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/task-not-cancelable"
+ {:propolis/error :a2a/task-not-cancelable,
+  :code -32002,
+  :message "Task cannot be canceled",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "TASK_NOT_CANCELABLE",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/task-not-found"
+ {:propolis/error :a2a/task-not-found,
+  :code -32001,
+  :message "Task not found",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "TASK_NOT_FOUND",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/unsupported-operation"
+ {:propolis/error :a2a/unsupported-operation,
+  :code -32004,
+  :message "This operation is not supported",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "UNSUPPORTED_OPERATION",
+    :domain "a2a-protocol.org"}]},
+ ":a2a/version-not-supported"
+ {:propolis/error :a2a/version-not-supported,
+  :code -32009,
+  :message "The requested A2A version is not supported",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "VERSION_NOT_SUPPORTED",
+    :domain "a2a-protocol.org"}]},
+ ":acp/auth-required"
+ {:propolis/error :acp/auth-required,
+  :code -32000,
+  :message "Authentication required"},
+ ":acp/request-cancelled"
+ {:propolis/error :acp/request-cancelled,
+  :code -32800,
+  :message "Request cancelled"},
+ ":acp/resource-not-found"
+ {:propolis/error :acp/resource-not-found,
+  :code -32002,
+  :message "Resource not found"},
+ ":jsonrpc/internal-error"
+ {:propolis/error :jsonrpc/internal-error,
+  :code -32603,
+  :message "Internal error"},
+ ":jsonrpc/invalid-params"
+ {:propolis/error :jsonrpc/invalid-params,
+  :code -32602,
+  :message "Invalid params"},
+ ":jsonrpc/invalid-request"
+ {:propolis/error :jsonrpc/invalid-request,
+  :code -32600,
+  :message "Invalid Request"},
+ ":jsonrpc/method-not-found"
+ {:propolis/error :jsonrpc/method-not-found,
+  :code -32601,
+  :message "Method not found"},
+ ":jsonrpc/parse-error"
+ {:propolis/error :jsonrpc/parse-error,
+  :code -32700,
+  :message "Parse error"},
+ "a2a with message and data"
+ {:propolis/error :a2a/unsupported-operation,
+  :code -32004,
+  :message "terminal",
+  :data
+  [{:x 1}
+   {:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "UNSUPPORTED_OPERATION",
+    :domain "a2a-protocol.org"}]},
+ "a2a with metadata"
+ {:propolis/error :a2a/task-not-found,
+  :code -32001,
+  :message "Task not found",
+  :data
+  [{:at-type "type.googleapis.com/google.rpc.ErrorInfo",
+    :reason "TASK_NOT_FOUND",
+    :domain "a2a-protocol.org",
+    :metadata {:taskId "t"}}]},
+ "acp with empty metadata"
+ {:propolis/error :acp/auth-required,
+  :code -32000,
+  :message "Authentication required"},
+ "jsonrpc with data"
+ {:propolis/error :jsonrpc/invalid-params,
+  :code -32602,
+  :message "Invalid params",
+  :data ["bad"]}}

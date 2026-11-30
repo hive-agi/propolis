@@ -1,0 +1,130 @@
+{"IC-A2A-001"
+ {:id "IC-A2A-001",
+  :pins "CORE-SEND-002",
+  :pass? true,
+  :expected -32004,
+  :actual -32004},
+ "IC-A2A-002"
+ {:id "IC-A2A-002",
+  :pins "CORE-SEND-002",
+  :pass? true,
+  :expected :ok,
+  :actual :ok},
+ "IC-A2A-003"
+ {:id "IC-A2A-003",
+  :pins "CORE-CANCEL-002",
+  :pass? true,
+  :expected -32002,
+  :actual -32002},
+ "IC-A2A-004"
+ {:id "IC-A2A-004",
+  :pins "CORE-CANCEL-001",
+  :pass? true,
+  :expected :ok,
+  :actual :ok},
+ "IC-A2A-005"
+ {:id "IC-A2A-005",
+  :pins "CORE-STREAM-003",
+  :pass? true,
+  :expected
+  #{"TASK_STATE_CANCELED"
+    "TASK_STATE_FAILED"
+    "TASK_STATE_REJECTED"
+    "TASK_STATE_COMPLETED"},
+  :actual
+  #{"TASK_STATE_CANCELED"
+    "TASK_STATE_FAILED"
+    "TASK_STATE_REJECTED"
+    "TASK_STATE_COMPLETED"}},
+ "IC-A2A-006"
+ {:id "IC-A2A-006",
+  :pins "CORE-GET-002",
+  :pass? true,
+  :expected {:code -32001, :http 404, :grpc "NOT_FOUND"},
+  :actual {:code -32001, :http 404, :grpc "NOT_FOUND"}},
+ "IC-A2A-007"
+ {:id "IC-A2A-007",
+  :pins "JSONRPC-ERR-002",
+  :pass? true,
+  :expected true,
+  :actual true},
+ "IC-A2A-008"
+ {:id "IC-A2A-008",
+  :pins "JSONRPC-ERR-003",
+  :pass? true,
+  :expected
+  {:reason "VERSION_NOT_SUPPORTED", :domain "a2a-protocol.org"},
+  :actual
+  {:reason "VERSION_NOT_SUPPORTED", :domain "a2a-protocol.org"}},
+ "IC-A2A-009"
+ {:id "IC-A2A-009",
+  :pins "DM-PART-001",
+  :pass? true,
+  :expected :text,
+  :actual :text},
+ "IC-A2A-010"
+ {:id "IC-A2A-010",
+  :pins "DM-PART-001",
+  :pass? true,
+  :expected nil,
+  :actual nil},
+ "IC-A2A-011"
+ {:id "IC-A2A-011",
+  :pins "DM-PART-001",
+  :pass? true,
+  :expected nil,
+  :actual nil},
+ "IC-A2A-012"
+ {:id "IC-A2A-012",
+  :pins "DM-TASK-002",
+  :pass? true,
+  :expected false,
+  :actual false},
+ "IC-A2A-013"
+ {:id "IC-A2A-013",
+  :pins "JSONRPC-FMT-001",
+  :pass? true,
+  :expected :invalid,
+  :actual :invalid},
+ "IC-ACP-001"
+ {:id "IC-ACP-001",
+  :pins "ACP-JSONRPC-002",
+  :pass? true,
+  :expected :invalid,
+  :actual :invalid},
+ "IC-ACP-002"
+ {:id "IC-ACP-002",
+  :pins "ACP-JSONRPC-003",
+  :pass? true,
+  :expected :notification,
+  :actual :notification},
+ "IC-ACP-003"
+ {:id "IC-ACP-003",
+  :pins "ACP-JSONRPC-004",
+  :pass? true,
+  :expected {:code -32601},
+  :actual {:code -32601}},
+ "IC-ACP-004"
+ {:id "IC-ACP-004",
+  :pins "ACP-CANCEL-001",
+  :pass? true,
+  :expected "cancelled",
+  :actual "cancelled"},
+ "IC-ACP-005"
+ {:id "IC-ACP-005",
+  :pins "ACP-PROMPT-001",
+  :pass? true,
+  :expected true,
+  :actual true},
+ "IC-ACP-006"
+ {:id "IC-ACP-006",
+  :pins "ACP-PROMPT-003",
+  :pass? true,
+  :expected true,
+  :actual true},
+ "IC-ACP-007"
+ {:id "IC-ACP-007",
+  :pins "ACP-CANCEL-001",
+  :pass? true,
+  :expected {:code -32800},
+  :actual {:code -32800}}}

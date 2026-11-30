@@ -1,0 +1,16 @@
+{"0.3 shape" nil,
+ "data" {:content/kind :data, :data {:a 1}},
+ "extra keys" {:content/kind :text, :text "a"},
+ "nil member" {:content/kind :text, :text nil},
+ "none" nil,
+ "raw" {:content/kind :file, :bytes "aGk=", :filename "a.txt"},
+ "text" {:content/kind :text, :text "hi"},
+ "text full"
+ {:content/kind :text,
+  :text "hi",
+  :media-type "text/plain",
+  :filename "f",
+  :metadata {:a 1}},
+ "two members" nil,
+ "url"
+ {:content/kind :file, :uri "https://x", :media-type "application/pdf"}}

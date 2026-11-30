@@ -1,0 +1,7 @@
+{"" nil,
+ "cancelled" :cancelled,
+ "end_turn" :succeeded,
+ "max_tokens" :failed,
+ "max_turn_requests" :failed,
+ "refusal" :failed,
+ "stop" nil}
