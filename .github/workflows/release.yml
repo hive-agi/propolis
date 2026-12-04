@@ -84,7 +84,7 @@ jobs:
           clojure -M:sdk:sdk-test:test
 
       # The release number comes from the tags, not from a commit back to main.
-      # VERSION in the tree is a FLOOR (raise it in a staging PR to open a new
+      # VERSION in the tree is a FLOOR (raise it in a PR to main to open a new
       # minor line); this run releases patch+1 of max(VERSION, newest v* tag).
       - name: Resolve release base from tags
         if: steps.pending.outputs.release == 'true'
@@ -118,8 +118,8 @@ jobs:
           VER=$(tr -d '[:space:]' < VERSION)
           git config user.name  "hive-ci"
           git config user.email "ci@hive-agi.local"
-          # Tag only, no commit: a version-bump commit on main is one staging
-          # lacks, and it made every next staging->main PR conflict in VERSION.
+          # Tag only, no commit: a version-bump commit pushed by CI to main is
+          # one every open PR branch lacks, so each would conflict in VERSION.
           # Annotated, so the next run's tag scan and `git describe` see it.
           git tag -a "v$VER" -m "release $VER"
           git push origin "refs/tags/v$VER"
