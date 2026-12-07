@@ -19,27 +19,41 @@ What it holds:
   [a2a-tck](https://github.com/a2aproject/a2a-tck) and
   [acp-tck](https://github.com/agentclientprotocol/acp-tck) requirement ids.
 
-It works on decoded maps: there is no transport, no JSON codec and no SDK.
-Wire correctness at the JVM boundary belongs to the official SDKs. Codecs to
-and from those SDKs (`propolis.a2a.sdk`, `propolis.acp.sdk`) come later, once
-spikes sp1 and sp2 of plan-interop-03 decide whether to adopt them.
+The cljc core works on decoded maps: it has no transport, no JSON codec and
+no SDK. Wire correctness at the JVM boundary belongs to the official SDKs.
+The JVM-only SDK layer in `src-sdk/` (see "JVM SDK layer" below) holds the
+codecs to and from them: `propolis.a2a.sdk.*` over a2a-java and, since
+v0.1.2, `propolis.acp.sdk.*` over the official ACP java-sdk.
 
 ## Install
+
+Latest release: `0.1.3` (tag `v0.1.3`).
 
 The cljc core (clojure + malli only):
 
 ```clojure
-io.github.hive-agi/propolis {:mvn/version "0.1.0"}
+io.github.hive-agi/propolis {:mvn/version "0.1.3"}
 ```
 
-The JVM SDK layer `propolis.a2a.sdk.*` ships in the same jar, but its SDK
-jars are NOT in the pom: a consumer that requires those namespaces opts in by
-adding them itself.
+The SDK layer ships in the same jar (`version.edn` `:src-dirs` is `src`,
+`src-sdk`, `resources`), but the SDK jars are NOT in the pom. A consumer that
+requires those namespaces adds the jars itself; the versions below are the
+ones the `:sdk` alias in `deps.edn` builds and tests against.
+
+A2A SDK codecs and adapter (`propolis.a2a.sdk.*`):
 
 ```clojure
 org.a2aproject.sdk/a2a-java-sdk-spec              {:mvn/version "1.5.1.Final"}
 org.a2aproject.sdk/a2a-java-sdk-server-common     {:mvn/version "1.5.1.Final"}
 org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}
+```
+
+ACP SDK codecs and agent adapter (`propolis.acp.sdk.codec`,
+`propolis.acp.sdk.agent`):
+
+```clojure
+com.agentclientprotocol/acp-core          {:mvn/version "0.81.0"}
+com.agentclientprotocol/acp-json-jackson2 {:mvn/version "0.81.0"}
 ```
 
 ## Usage
@@ -62,7 +76,8 @@ An MCP revision is a value, so one server can speak the legacy era
 every request's `_meta`) from the same code:
 
 ```clojure
-(require '[propolis.mcp.revisions :as rev]
+(require '[propolis.core.content :as content]
+         '[propolis.mcp.revisions :as rev]
          '[propolis.mcp.results :as results]
          '[propolis.mcp.schema :as schema]
          '[malli.core :as m])
@@ -93,11 +108,17 @@ or table row may be added but never removed, renamed or narrowed.
 it before every release. A deliberate break needs a `BREAKING-CHANGE:` marker
 and a new minor line.
 
+What ships: every namespace under `src/` and `src-sdk/` is in the published
+jar (`version.edn` `:src-dirs`). Vars marked private (`defn-`, `^:private`)
+are not public vars. `propolis.acp.sdk.agent` is the entry point hive-agent
+calls (its ns doc says so).
+
 ## Release
 
 Releases are cut by CI (`.github/workflows/release.yml`) on a push to `main`
 that changes `src/`, `src-sdk/`, `resources/`, `deps.edn`, `version.edn` or
-`VERSION`. The release is patch+1 of max(`VERSION`, newest `v*` tag). `VERSION`
+`VERSION`. The repo has only `main`, so merging a PR to `main` is a release.
+The release is patch+1 of max(`VERSION`, newest `v*` tag). `VERSION`
 is 0.0.9, so the first release is 0.1.0. Nobody tags or deploys by hand.
 
 ## Namespace map
@@ -132,14 +153,18 @@ seam; hive adapters lift these values into their own Result types at the edge.
 ## JVM SDK layer (`:sdk` alias)
 
 `src-sdk/` holds `propolis.a2a.sdk.*`, which builds on a2a-java 1.5.1.Final
-(spec, server-common, transport-jsonrpc). It is reachable only through the
-`:sdk` alias, so a consumer of the cljc core never pulls the SDK:
-`clojure -Spath` lists no `org.a2aproject` jar.
+(spec, server-common, transport-jsonrpc), and `propolis.acp.sdk.*`, which
+builds on the ACP java-sdk 0.81.0 (acp-core, acp-json-jackson2). Both are
+reachable only through the `:sdk` alias, so a consumer of the cljc core never
+pulls an SDK: `clojure -Spath` lists no `org.a2aproject` or
+`com.agentclientprotocol` jar.
 
 | ns | what |
 |---|---|
 | `propolis.a2a.sdk.codec` | pure codecs between A2A 1.0 wire maps and `org.a2aproject.sdk.spec` records (Message, Text/File/Data Part, Task, TaskStatus, Artifact, AgentCard, TaskStatusUpdateEvent, TaskArtifactUpdateEvent), built only through the SDK's builders; the ns doc lists the normalisations |
 | `propolis.a2a.sdk.adapter` | `agent-executor`: `IA2AExecutor` (+ `IA2ATaskCanceller`) -> `AgentExecutor`; `task-store`: `IA2ATaskReader` + `IA2ATaskWriter` -> `TaskStore` + `TaskStateProvider`; `->a2a-error`: error value -> SDK `A2AError` |
+| `propolis.acp.sdk.codec` | pure codecs between ACP v1 wire maps and the java-sdk `AcpSchema$*` records, built only through the SDK's constructors and factories: `->x` builds a record, `x->map` reads one (`->content-block`, `->session-update`, `->session-notification`, `->initialize-request`, `->initialize-response`, `->new-session-request`, `->new-session-response`, `->prompt-request`, `->prompt-response`, `->cancel-notification` and their `->map` twins); `record->map` / `map->record` for the methods with no hand codec; `->protocol-exception` / `protocol-exception->error`; `encode` returns an error value instead of throwing. The ns doc lists the normalisations |
+| `propolis.acp.sdk.agent` | `build-agent` (`[impl opts]`): an impl of the `propolis.acp.v1.ports` agent ports -> `AcpAsyncAgent`, not started, with a handler only for each port the impl satisfies; `stdio-transport` (`[]` or `[mapper]`) -> `StdioAcpAgentTransport`; `run-stdio!` (`[impl opts]`) builds, starts and blocks until stdin closes. The adapter owns the initialize gate (-32600), the session set (-32002), honest `agentCapabilities` and cancel; the ns doc lists the opts |
 
 ## Tests
 
