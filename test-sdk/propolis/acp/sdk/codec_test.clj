@@ -10,6 +10,7 @@
             [clojure.test.check.properties :as prop]
             [hive-test.trifecta :refer [deftrifecta]]
             [malli.generator :as mg]
+            [malli.util :as mu]
             [propolis.acp.sdk.codec :as c]
             [propolis.acp.v1.methods :as methods]
             [propolis.acp.v1.schema :as schema]
@@ -29,10 +30,33 @@
   (let [json (.writeValueAsString mapper (to-rec m))]
     (from-rec (.readValue mapper json cls))))
 
+;; acp-core 0.81.0 predates part of schema-v1.35.0: it has no record for the
+;; update kinds plan_update .. session_message_chunk (they cross as
+;; UnknownSessionUpdate, nested maps string-keyed), no member for the client
+;; capabilities session, subagents and plan, and no systemPrompt. The oracle
+;; judges the subset it models; propolis.acp.v1.schema-test checks the rest
+;; against the upstream schema itself.
+
+(def sdk-update-kinds
+  #{"user_message_chunk" "agent_message_chunk" "agent_thought_chunk" "tool_call" "tool_call_update"
+    "plan" "available_commands_update" "current_mode_update" "config_option_update"
+    "session_info_update" "usage_update"})
+
+(def SdkSessionNotification
+  (let [[t props & variants] schema/SessionUpdate]
+    (mu/assoc schema/SessionNotification :update
+              (into [t props] (filter (comp sdk-update-kinds first)) variants))))
+
+(def SdkInitializeRequest
+  (mu/assoc schema/InitializeRequest [:clientCapabilities {:optional true}]
+            (reduce mu/dissoc schema/ClientCapabilities [:session :subagents :plan])))
+
+(def SdkNewSessionRequest (mu/dissoc schema/NewSessionRequest :systemPrompt))
+
 (def shapes
-  [["SessionNotification" schema/SessionNotification c/->session-notification c/session-notification->map AcpSchema$SessionNotification]
-   ["InitializeRequest" schema/InitializeRequest c/->initialize-request c/initialize-request->map AcpSchema$InitializeRequest]
-   ["NewSessionRequest" schema/NewSessionRequest c/->new-session-request c/new-session-request->map AcpSchema$NewSessionRequest]
+  [["SessionNotification" SdkSessionNotification c/->session-notification c/session-notification->map AcpSchema$SessionNotification]
+   ["InitializeRequest" SdkInitializeRequest c/->initialize-request c/initialize-request->map AcpSchema$InitializeRequest]
+   ["NewSessionRequest" SdkNewSessionRequest c/->new-session-request c/new-session-request->map AcpSchema$NewSessionRequest]
    ["NewSessionResponse" schema/NewSessionResponse c/->new-session-response c/new-session-response->map AcpSchema$NewSessionResponse]
    ["PromptRequest" schema/PromptRequest c/->prompt-request c/prompt-request->map AcpSchema$PromptRequest]
    ["PromptResponse" schema/PromptResponse c/->prompt-response c/prompt-response->map AcpSchema$PromptResponse]

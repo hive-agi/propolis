@@ -38,7 +38,8 @@
            (com.agentclientprotocol.sdk.json AcpJsonMapper)
            (com.agentclientprotocol.sdk.spec
             AcpSchema$AgentCapabilities AcpSchema$AgentMessageChunk AcpSchema$AgentThoughtChunk
-            AcpSchema$Annotations AcpSchema$AudioContent AcpSchema$AuthMethodAgent
+            AcpSchema$Annotations AcpSchema$AudioContent AcpSchema$AuthCapabilities AcpSchema$AuthMethodAgent
+            AcpSchema$ElicitationCapabilities AcpSchema$ElicitationFormCapabilities AcpSchema$ElicitationUrlCapabilities
             AcpSchema$AuthMethodTerminal AcpSchema$AvailableCommand AcpSchema$AvailableCommandInput
             AcpSchema$AvailableCommandsUpdate AcpSchema$BlobResourceContents AcpSchema$CancelNotification
             AcpSchema$ClientCapabilities AcpSchema$ConfigOptionUpdate AcpSchema$Cost
@@ -401,16 +402,40 @@
 (defn- implementation->map [^AcpSchema$Implementation i]
   (when i (with-meta* {:name (.name i) :version (.version i) :title (.title i)} (.meta i))))
 
-(defn- ->client-capabilities ^AcpSchema$ClientCapabilities [{:keys [fs terminal _meta] :as c}]
+(defn- ->elicitation-capabilities ^AcpSchema$ElicitationCapabilities [{:keys [form url _meta] :as e}]
+  (when e
+    (AcpSchema$ElicitationCapabilities.
+     (when form (AcpSchema$ElicitationFormCapabilities. (jmap (:_meta form))))
+     (when url (AcpSchema$ElicitationUrlCapabilities. (jmap (:_meta url))))
+     (jmap _meta))))
+
+(defn- elicitation-capabilities->map [^AcpSchema$ElicitationCapabilities e]
+  (when e
+    (with-meta* {:form (when-let [f (.form e)] (with-meta* {} (.meta f)))
+                 :url (when-let [u (.url e)] (with-meta* {} (.meta u)))}
+      (.meta e))))
+
+(defn- ->client-capabilities
+  "ClientCapabilities map -> record. acp-core 0.81.0 models fs, terminal,
+  session (configOptions only), auth and elicitation; this codec encodes fs,
+  terminal, auth and elicitation. session, subagents and plan (stabilized
+  upstream after 0.81.0) have no record member and are not encoded."
+  ^AcpSchema$ClientCapabilities [{:keys [fs terminal auth elicitation _meta] :as c}]
   (when c
     (AcpSchema$ClientCapabilities.
      (when fs (AcpSchema$FileSystemCapability. (some-> (:readTextFile fs) boolean) (some-> (:writeTextFile fs) boolean) (jmap (:_meta fs))))
-     (some-> terminal boolean) nil nil nil (jmap _meta))))
+     (some-> terminal boolean)
+     nil
+     (when auth (AcpSchema$AuthCapabilities. (some-> (:terminal auth) boolean) (jmap (:_meta auth))))
+     (->elicitation-capabilities elicitation)
+     (jmap _meta))))
 
 (defn- client-capabilities->map [^AcpSchema$ClientCapabilities c]
   (when c
     (with-meta* {:fs (when-let [f (.fs c)] (with-meta* {:readTextFile (.readTextFile f) :writeTextFile (.writeTextFile f)} (.meta f)))
-                 :terminal (.terminal c)}
+                 :terminal (.terminal c)
+                 :auth (when-let [a (.auth c)] (with-meta* {:terminal (.terminal a)} (.meta a)))
+                 :elicitation (elicitation-capabilities->map (.elicitation c))}
       (.meta c))))
 
 (defn ->initialize-request ^AcpSchema$InitializeRequest [{:keys [protocolVersion clientCapabilities clientInfo _meta]}]
