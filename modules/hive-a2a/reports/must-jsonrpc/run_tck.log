@@ -1,0 +1,33 @@
+......s.ss.ss.ss.ss.s.....s.ssssss.ssssss.s.....ssss.ss.ss.ss.ss.ss.ss.s [ 30%]
+s.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.s [ 61%]
+s.ss.ss.ss.ss.ss.ss.ss.ss.ss.ss.s.....sss...ssssssssssssssssssssssssssss [ 91%]
+ss..ss.............                                                      [100%]
+═══════════════════════════════════════════════════════
+             A2A TCK Compatibility Report              
+═══════════════════════════════════════════════════════
+SUT: http://127.0.0.1:42019
+Timestamp: 2026-11-22T04:27:57.863105+00:00
+
+OVERALL COMPATIBILITY: 67.3%
+
+┌─────────────┬────────┬────────┬─────────┬───────┐
+│ Level       │ Passed │ Failed │ Skipped │ Total │
+├─────────────┼────────┼────────┼─────────┼───────┤
+│ MUST        │     76 │     22 │      16 │   114 │
+│ SHOULD      │      0 │     11 │       0 │    11 │
+│ MAY         │      0 │      4 │       0 │     4 │
+└─────────────┴────────┴────────┴─────────┴───────┘
+
+BY TRANSPORT:
+  agent_card:    6/6 ✓
+  grpc:          0/65 (65 skipped) ✓
+  jsonrpc:       87/94 (7 skipped) ✓
+  http_json:     3/75 (72 skipped) ✓
+
+═══════════════════════════════════════════════════════
+
+
+- Generated html report: file:///home/klein/PP/vendor-study/interop/a2a-tck/reports/tck_report.html -
+89 passed, 146 skipped, 30 deselected in 44.50s
+Command: /home/klein/PP/vendor-study/interop/a2a-tck/.venv/bin/python3 -m pytest tests/compatibility/ --sut-host=http://127.0.0.1:42019 --tb=short --transport=jsonrpc -m must -q --compatibility-report=reports/compatibility --html=reports/tck_report.html --self-contained-html --junitxml=reports/junitreport.xml
+
