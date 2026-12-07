@@ -1,18 +1,12 @@
-{:paths ["src" "resources"
-         ;; propolis keeps its JVM SDK layer (propolis.a2a.sdk.*) under its
-         ;; :sdk alias, and a :local/root dep contributes only :paths, so the
-         ;; src-sdk root is named here. Both go away when propolis is consumed
-         ;; as the released coordinate io.github.hive-agi/propolis 0.1.0
-         ;; (Pedro approved publishing; switch once it is on Clojars).
-         "../propolis/src-sdk"]
+{:paths ["src" "resources"]
 
  :deps
  {org.clojure/clojure {:mvn/version "1.12.6"}
 
   ;; propolis: the protocol-free interop core (ports, lifecycle tables,
   ;; error values) plus the a2a-java codecs and port adapters.
-  ;; TODO: move to {:mvn/version "0.1.0"} once published.
-  io.github.hive-agi/propolis {:local/root "../propolis"}
+  ;; The released jar carries the JVM SDK layer (propolis.a2a.sdk.*) too.
+  io.github.hive-agi/propolis {:mvn/version "0.1.3"}
 
   ;; The deps of propolis's :sdk alias: the official a2a-java SDK. It owns
   ;; the A2A v1 wire (DefaultRequestHandler, JSON-RPC parsing, ProtoJSON).
