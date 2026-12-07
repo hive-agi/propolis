@@ -33,6 +33,17 @@
                        org.clojure/data.json {:mvn/version "2.5.2"}}
          :main-opts   ["-m" "cognitect.test-runner"]}
 
+  ;; Inside the propolis repo: build against the propolis checkout, not the
+  ;; jar. clojure -Sdeps monorepo.edn -M:monorepo:test (see monorepo.edn).
+  ;; CI's hive-a2a job runs exactly that.
+
+  ;; Release (not wired yet, see README "Release"): hive-build run from THIS
+  ;; directory. Coordinates = ./version.edn, a separate artifact
+  ;; io.github.hive-agi/hive-a2a; the version is propolis's own (../../VERSION
+  ;; at release time), and the propolis dep above is pinned to that version.
+  :build {:deps       {io.github.hive-agi/hive-build {:mvn/version "0.3.3"}}
+          :ns-default hive-build.api}
+
   ;; A standalone SUT for the a2a-tck: clojure -M:sut [port]
   :sut {:main-opts ["-m" "hive-a2a.main"]}
 

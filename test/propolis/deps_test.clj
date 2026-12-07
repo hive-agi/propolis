@@ -20,6 +20,19 @@
         (is (not-any? #(re-find #"^(org\.a2aproject|com\.agentclientprotocol)" %) required)
             (str f ": the cljc core must not name an SDK"))))))
 
+(deftest modules-stay-out-of-the-core
+  ;; modules/* (hive-a2a) carry their own deps.edn with hive deps; no core
+  ;; path, alias or published src-dir may reach into them.
+  (let [{:keys [paths aliases deps]} (edn/read-string (slurp "deps.edn"))
+        all-paths (concat paths (mapcat :extra-paths (vals aliases))
+                          (:src-dirs (edn/read-string (slurp "version.edn"))))
+        all-deps  (concat (keys deps) (mapcat (comp keys :extra-deps) (vals aliases)))]
+    (is (not-any? #(re-find #"^(\./)?modules" %) all-paths))
+    (is (not-any? #{'io.github.hive-agi/hive-addon 'io.github.hive-agi/hive-spi
+                    'io.github.hive-agi/hive-dsl 'io.github.hive-agi/hive-a2a 'aleph/aleph}
+                  all-deps)
+        "hive runtime deps belong to modules/hive-a2a/deps.edn only")))
+
 (deftest sdk-lives-behind-the-sdk-alias
   (let [{:keys [paths aliases]} (edn/read-string (slurp "deps.edn"))]
     (is (not-any? #{"src-sdk"} paths))

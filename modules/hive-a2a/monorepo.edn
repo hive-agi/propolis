@@ -1,0 +1,15 @@
+;; Inside the propolis repository this module builds against the propolis
+;; checkout it sits in, not the released jar. This is a command-line
+;; override, never part of deps.edn: the committed deps.edn keeps the
+;; released coordinate, because that is what the module's pom must name
+;; (a :local/root dep never reaches a pom) and because a committed deps.edn
+;; carries no :local/root (hive convention 20261016003117-3ff7c555).
+;;
+;;   cd modules/hive-a2a
+;;   clojure -Sdeps "$(cat monorepo.edn)" -M:monorepo:test
+;;
+;; The propolis :local/root contributes only propolis's :paths (src,
+;; resources); its :sdk alias is not applied to a dependency, so the JVM SDK
+;; layer (propolis.a2a.sdk.*, which the released jar carries) is named here.
+{:deps    {io.github.hive-agi/propolis {:local/root "../.."}}
+ :aliases {:monorepo {:extra-paths ["../../src-sdk"]}}}
