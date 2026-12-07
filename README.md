@@ -56,6 +56,13 @@ com.agentclientprotocol/acp-core          {:mvn/version "0.81.0"}
 com.agentclientprotocol/acp-json-jackson2 {:mvn/version "0.81.0"}
 ```
 
+## Modules
+
+`modules/hive-a2a` is the hive addon that serves hive agents over A2A v1
+through a2a-java and these ports. It has its own `deps.edn` (hive-addon,
+hive-spi, hive-dsl, aleph), is not part of the propolis jar, and is tested in
+its own CI job. The core never depends on it; see its README.
+
 ## Usage
 
 ```clojure

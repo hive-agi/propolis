@@ -1,0 +1,54 @@
+{:paths ["src" "resources"]
+
+ :deps
+ {org.clojure/clojure {:mvn/version "1.12.6"}
+
+  ;; propolis: the protocol-free interop core (ports, lifecycle tables,
+  ;; error values) plus the a2a-java codecs and port adapters.
+  ;; The released jar carries the JVM SDK layer (propolis.a2a.sdk.*) too.
+  io.github.hive-agi/propolis {:mvn/version "0.1.3"}
+
+  ;; The deps of propolis's :sdk alias: the official a2a-java SDK. It owns
+  ;; the A2A v1 wire (DefaultRequestHandler, JSON-RPC parsing, ProtoJSON).
+  org.a2aproject.sdk/a2a-java-sdk-spec              {:mvn/version "1.5.1.Final"}
+  org.a2aproject.sdk/a2a-java-sdk-server-common     {:mvn/version "1.5.1.Final"}
+  org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}
+
+  ;; HTTP: Ring over Aleph, SSE over a manifold stream.
+  aleph/aleph {:mvn/version "0.9.11"}
+
+  ;; hive facets: the addon contract, the run-control and messaging ports,
+  ;; and the Result type at the edge.
+  io.github.hive-agi/hive-addon {:mvn/version "1.1.13"}
+  io.github.hive-agi/hive-spi   {:mvn/version "1.4.18"}
+  io.github.hive-agi/hive-dsl   {:mvn/version "0.5.37"}
+  metosin/malli                 {:mvn/version "0.20.3"}
+
+  org.slf4j/slf4j-nop {:mvn/version "2.0.17"}}
+
+ :aliases
+ {;; clojure -M:test  (the sanctioned gate: hive-clj -J-Xmx2g -M:test)
+  :test {:extra-paths ["test"]
+         :extra-deps  {io.github.cognitect-labs/test-runner {:git/tag "v0.5.1" :git/sha "dfb30dd"}
+                       org.clojure/data.json {:mvn/version "2.5.2"}}
+         :main-opts   ["-m" "cognitect.test-runner"]}
+
+  ;; Inside the propolis repo: build against the propolis checkout, not the
+  ;; jar. clojure -Sdeps monorepo.edn -M:monorepo:test (see monorepo.edn).
+  ;; CI's hive-a2a job runs exactly that.
+
+  ;; Release (not wired yet, see README "Release"): hive-build run from THIS
+  ;; directory. Coordinates = ./version.edn, a separate artifact
+  ;; io.github.hive-agi/hive-a2a; the version is propolis's own (../../VERSION
+  ;; at release time), and the propolis dep above is pinned to that version.
+  :build {:deps       {io.github.hive-agi/hive-build {:mvn/version "0.3.3"}}
+          :ns-default hive-build.api}
+
+  ;; A standalone SUT for the a2a-tck: clojure -M:sut [port]
+  :sut {:main-opts ["-m" "hive-a2a.main"]}
+
+  :nrepl {:extra-paths ["test"]
+          :extra-deps {nrepl/nrepl {:mvn/version "1.3.1"}
+                       org.clojure/data.json {:mvn/version "2.5.2"}
+                       io.github.cognitect-labs/test-runner {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
+          :main-opts ["-m" "nrepl.cmdline" "--bind" "127.0.0.1"]}}}

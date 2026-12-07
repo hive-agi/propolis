@@ -34,3 +34,25 @@ jobs:
         run: |
           clojure -M:test
           clojure -M:sdk:sdk-test:test
+
+  # modules/hive-a2a: the hive A2A addon. Its own deps.edn (hive-addon,
+  # hive-spi, hive-dsl, aleph, a2a-java), so it is a job of its own and the
+  # core job above never resolves a hive dep. It builds against THIS
+  # checkout's propolis (monorepo.edn), so a core change that breaks the
+  # addon goes red here, before release.
+  hive-a2a:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: modules/hive-a2a
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+
+      - name: Run module tests
+        run: clojure -Sdeps monorepo.edn -M:monorepo:test

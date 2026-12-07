@@ -1,0 +1,11 @@
+;; hive-build coordinates for the hive-a2a module (run `clojure -T:build ...`
+;; from modules/hive-a2a). A separate artifact from io.github.hive-agi/propolis:
+;; the propolis jar must stay free of hive deps, so the addon cannot ride in it.
+;; Version: the module releases with propolis's version (the release step copies
+;; ../../VERSION here and pins the propolis dep to it). :publish :none until
+;; that release step exists; nothing is published from this directory today.
+{:lib      io.github.hive-agi/hive-a2a
+ :license  {:name "MIT" :url "https://opensource.org/licenses/MIT"}
+ :scm-url  "https://github.com/hive-agi/propolis"
+ :src-dirs ["src" "resources"]
+ :publish  :none}
