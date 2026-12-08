@@ -1,0 +1,35 @@
+{"agent, ids, meta"
+ {:messageId "m2",
+  :role "ROLE_AGENT",
+  :parts [{:text "hi", :metadata {"k" "v"}}],
+  :contextId "c1",
+  :taskId "t1",
+  :metadata {"trace" "x", "n" 2.0},
+  :extensions ["https://example.com/ext"],
+  :referenceTaskIds ["t0"]},
+ "data part"
+ {:messageId "m5",
+  :role "ROLE_AGENT",
+  :parts
+  [{:data
+    {"count" 42.0,
+     "nested" {"xs" [1.0 "a" nil], "ok" true},
+     "key" "value"}}]},
+ "raw part"
+ {:messageId "m3",
+  :role "ROLE_AGENT",
+  :parts
+  [{:raw "dGNr", :mediaType "text/plain", :filename "output.txt"}]},
+ "several parts"
+ {:messageId "m6",
+  :role "ROLE_USER",
+  :parts [{:text "a"} {:data ["x" 1.5 false]} {:url "u"}]},
+ "text, user"
+ {:messageId "m1", :role "ROLE_USER", :parts [{:text "hello"}]},
+ "url part"
+ {:messageId "m4",
+  :role "ROLE_AGENT",
+  :parts
+  [{:url "https://example.com/output.txt",
+    :mediaType "text/plain",
+    :filename "output.txt"}]}}

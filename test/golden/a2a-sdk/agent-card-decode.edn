@@ -1,0 +1,54 @@
+{"full"
+ {:description "a hive agent",
+  :capabilities
+  {:streaming true,
+   :extendedAgentCard true,
+   :extensions
+   [{:uri "https://example.com/ext",
+     :description "an extension",
+     :params {"level" "strict"}}]},
+  :documentationUrl "https://github.com/hive-agi/propolis",
+  :defaultInputModes ["text/plain" "application/json"],
+  :defaultOutputModes ["text/plain"],
+  :name "hive",
+  :securitySchemes
+  {"key" {:apiKeySecurityScheme {:location "header", :name "X-Key"}},
+   "bearer"
+   {:httpAuthSecurityScheme {:scheme "Bearer", :bearerFormat "JWT"}}},
+  :skills
+  [{:id "run",
+    :name "Run",
+    :description "runs a task",
+    :tags ["hive" "run"],
+    :examples ["run the tests"],
+    :inputModes ["text/plain"],
+    :outputModes ["application/json"]}],
+  :iconUrl "https://example.com/icon.png",
+  :supportedInterfaces
+  [{:url "https://agent.example.com/a2a",
+    :protocolBinding "JSONRPC",
+    :protocolVersion "1.0"}
+   {:url "https://agent.example.com/grpc",
+    :protocolBinding "GRPC",
+    :protocolVersion "1.0",
+    :tenant "t"}],
+  :securityRequirements [{:schemes {"bearer" {:list ["read"]}}}],
+  :version "0.1.3",
+  :provider
+  {:organization "hive-agi", :url "https://github.com/hive-agi"}},
+ "minimal"
+ {:name "echo",
+  :description "echoes",
+  :version "1.0.0",
+  :supportedInterfaces
+  [{:url "https://agent.example.com/a2a",
+    :protocolBinding "JSONRPC",
+    :protocolVersion "1.0"}],
+  :capabilities {:streaming true},
+  :defaultInputModes ["text/plain"],
+  :defaultOutputModes ["text/plain"],
+  :skills
+  [{:id "echo",
+    :name "Echo",
+    :description "repeats the input",
+    :tags ["demo"]}]}}

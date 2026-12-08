@@ -1,0 +1,6 @@
+{"data map" {:data {"a" 1, "b" [true nil]}},
+ "data string" {:data "s"},
+ "raw" {:raw "dGNr", :mediaType "text/plain", :filename "f.txt"},
+ "text" {:text "t", :metadata {"k" 1}},
+ "text with filename (dropped)" {:text "t"},
+ "url" {:url "https://example.com/x", :mediaType "image/png"}}

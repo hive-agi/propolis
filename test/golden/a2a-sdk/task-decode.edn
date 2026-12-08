@@ -1,0 +1,57 @@
+{"auth required"
+ {:id "t7",
+  :status
+  {:state "TASK_STATE_AUTH_REQUIRED",
+   :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c3"},
+ "cancelled"
+ {:id "t5",
+  :status
+  {:state "TASK_STATE_CANCELED",
+   :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c3"},
+ "completed, artifact"
+ {:id "t2",
+  :status
+  {:state "TASK_STATE_COMPLETED",
+   :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c1",
+  :artifacts
+  [{:artifactId "a1",
+    :parts [{:text "done"}],
+    :name "out",
+    :description "the output",
+    :metadata {"size" 4.0}}]},
+ "failed"
+ {:id "t4",
+  :status
+  {:state "TASK_STATE_FAILED", :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c3"},
+ "input required, history"
+ {:id "t3",
+  :status
+  {:state "TASK_STATE_INPUT_REQUIRED",
+   :message
+   {:messageId "q", :role "ROLE_AGENT", :parts [{:text "which one?"}]},
+   :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c2",
+  :history
+  [{:messageId "h1", :role "ROLE_USER", :parts [{:text "do it"}]}],
+  :metadata {"priority" "high"}},
+ "rejected"
+ {:id "t6",
+  :status
+  {:state "TASK_STATE_REJECTED",
+   :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c3"},
+ "submitted"
+ {:id "t8",
+  :status
+  {:state "TASK_STATE_SUBMITTED",
+   :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c3"},
+ "working"
+ {:id "t1",
+  :status
+  {:state "TASK_STATE_WORKING", :timestamp "2026-01-02T03:04:05.006Z"},
+  :contextId "c1"}}
