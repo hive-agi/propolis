@@ -2,13 +2,21 @@
   "ACP protocol-v1 JSON-RPC method names as closed data. Source: the ACP v1
   schema, cross-checked against the official java-sdk constants
   (com.agentclientprotocol.sdk.spec.AcpSchema/METHOD_*, acp-core 0.81.0) by
-  the golden test in test-sdk (propolis.acp.sdk.methods-test). No SDK here.
+  propolis.acp.sdk.codec-test/methods-match-the-sdk in test-sdk, and against
+  schema/v1/meta.json (agentMethods, clientMethods, protocolMethods) plus
+  meta.unstable.json (session/fork, providers/*) of release schema-v1.35.0.
+  No SDK here.
 
   :side says who SERVES the method: :agent methods an editor calls on the
   agent, :client methods an agent calls back on the editor. :kind is
   :request (has a response) or :notification (never answered).
   $/cancel_request is :both: either peer may send it."
   (:refer-clojure :exclude [methods]))
+
+(def protocol-version
+  "The ACP protocol version these tables describe (meta.json `version`): the
+  integer protocolVersion of initialize."
+  1)
 
 (def methods
   "kw -> {:method wire-name :side :agent|:client :kind :request|:notification}."

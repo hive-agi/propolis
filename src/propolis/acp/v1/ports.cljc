@@ -83,3 +83,16 @@
 
 (defprotocol IAcpElicitor
   (elicit [this req] "elicitation/create -> ElicitationResponse."))
+
+;; ---------------------------------------------------------------------------
+;; Protocol methods: either peer
+
+(defprotocol IAcpRequestCanceller
+  "$/cancel_request: either peer asks the other to cancel one of its pending
+  requests. Best effort: the cancelled request is still answered, with -32800
+  (:acp/request-cancelled) when the cancel won, or normally when it lost the
+  race. Separate from IAcpPrompter/cancel (session/cancel ends a turn)."
+  (cancel-request [this notif]
+    "notif: CancelRequestNotification {:requestId id}, id the JSON-RPC id
+    (string, integer or null) of the request to cancel. A notification: the
+    return value is never sent; an unknown or finished id is ignored."))
