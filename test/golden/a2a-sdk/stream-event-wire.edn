@@ -1,0 +1,56 @@
+{"artifact update"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"artifactUpdate"
+   {"append" true,
+    "artifact"
+    {"artifactId" "a1",
+     "description" "",
+     "extensions" [],
+     "metadata" {},
+     "name" "",
+     "parts"
+     [{"filename" "", "mediaType" "", "metadata" {}, "text" "chunk"}]},
+    "contextId" "c1",
+    "lastChunk" false,
+    "metadata" {},
+    "taskId" "t1"}}},
+ "message"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"message"
+   {"contextId" "",
+    "extensions" [],
+    "messageId" "m1",
+    "metadata" {},
+    "parts"
+    [{"filename" "", "mediaType" "", "metadata" {}, "text" "hello"}],
+    "referenceTaskIds" [],
+    "role" "ROLE_USER",
+    "taskId" ""}}},
+ "status update"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"statusUpdate"
+   {"contextId" "c1",
+    "metadata" {"final" true},
+    "status"
+    {"state" "TASK_STATE_COMPLETED",
+     "timestamp" "2026-01-02T03:04:05.006Z"},
+    "taskId" "t1"}}},
+ "task"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c1",
+    "history" [],
+    "id" "t1",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_WORKING",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}}}

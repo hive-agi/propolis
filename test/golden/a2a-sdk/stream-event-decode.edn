@@ -1,0 +1,24 @@
+{"artifact update"
+ {:artifactUpdate
+  {:taskId "t1",
+   :contextId "c1",
+   :artifact {:artifactId "a1", :parts [{:text "chunk"}]},
+   :append true}},
+ "message"
+ {:message
+  {:messageId "m1", :role "ROLE_USER", :parts [{:text "hello"}]}},
+ "status update"
+ {:statusUpdate
+  {:taskId "t1",
+   :contextId "c1",
+   :status
+   {:state "TASK_STATE_COMPLETED",
+    :timestamp "2026-01-02T03:04:05.006Z"},
+   :metadata {"final" true}}},
+ "task"
+ {:task
+  {:id "t1",
+   :status
+   {:state "TASK_STATE_WORKING",
+    :timestamp "2026-01-02T03:04:05.006Z"},
+   :contextId "c1"}}}

@@ -1,0 +1,63 @@
+{"full"
+ {"capabilities"
+  {"extendedAgentCard" true,
+   "extensions"
+   [{"description" "an extension",
+     "params" {"level" "strict"},
+     "required" false,
+     "uri" "https://example.com/ext"}],
+   "pushNotifications" false,
+   "streaming" true},
+  "defaultInputModes" ["text/plain" "application/json"],
+  "defaultOutputModes" ["text/plain"],
+  "description" "a hive agent",
+  "documentationUrl" "https://github.com/hive-agi/propolis",
+  "iconUrl" "https://example.com/icon.png",
+  "name" "hive",
+  "preferredTransport" "JSONRPC",
+  "provider"
+  {"organization" "hive-agi", "url" "https://github.com/hive-agi"},
+  "securityRequirements" [{"schemes" {"bearer" {"list" ["read"]}}}],
+  "securitySchemes"
+  {"bearer"
+   {"httpAuthSecurityScheme"
+    {"bearerFormat" "JWT", "scheme" "Bearer"}},
+   "key"
+   {"apiKeySecurityScheme" {"location" "header", "name" "X-Key"}}},
+  "skills"
+  [{"description" "runs a task",
+    "examples" ["run the tests"],
+    "id" "run",
+    "inputModes" ["text/plain"],
+    "name" "Run",
+    "outputModes" ["application/json"],
+    "tags" ["hive" "run"]}],
+  "supportedInterfaces"
+  [{"protocolBinding" "JSONRPC",
+    "protocolVersion" "1.0",
+    "url" "https://agent.example.com/a2a"}
+   {"protocolBinding" "GRPC",
+    "protocolVersion" "1.0",
+    "tenant" "t",
+    "url" "https://agent.example.com/grpc"}],
+  "version" "0.1.3"},
+ "minimal"
+ {"capabilities"
+  {"extendedAgentCard" false,
+   "pushNotifications" false,
+   "streaming" true},
+  "defaultInputModes" ["text/plain"],
+  "defaultOutputModes" ["text/plain"],
+  "description" "echoes",
+  "name" "echo",
+  "preferredTransport" "JSONRPC",
+  "skills"
+  [{"description" "repeats the input",
+    "id" "echo",
+    "name" "Echo",
+    "tags" ["demo"]}],
+  "supportedInterfaces"
+  [{"protocolBinding" "JSONRPC",
+    "protocolVersion" "1.0",
+    "url" "https://agent.example.com/a2a"}],
+  "version" "1.0.0"}}
