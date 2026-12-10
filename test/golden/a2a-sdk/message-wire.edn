@@ -1,0 +1,104 @@
+{"agent, ids, meta"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"message"
+   {"contextId" "c1",
+    "extensions" ["https://example.com/ext"],
+    "messageId" "m2",
+    "metadata" {"n" 2.0, "trace" "x"},
+    "parts"
+    [{"filename" "",
+      "mediaType" "",
+      "metadata" {"k" "v"},
+      "text" "hi"}],
+    "referenceTaskIds" ["t0"],
+    "role" "ROLE_AGENT",
+    "taskId" "t1"}}},
+ "data part"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"message"
+   {"contextId" "",
+    "extensions" [],
+    "messageId" "m5",
+    "metadata" {},
+    "parts"
+    [{"data"
+      {"count" 42.0,
+       "key" "value",
+       "nested" {"ok" true, "xs" [1.0 "a" nil]}},
+      "filename" "",
+      "mediaType" "",
+      "metadata" {}}],
+    "referenceTaskIds" [],
+    "role" "ROLE_AGENT",
+    "taskId" ""}}},
+ "raw part"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"message"
+   {"contextId" "",
+    "extensions" [],
+    "messageId" "m3",
+    "metadata" {},
+    "parts"
+    [{"filename" "output.txt",
+      "mediaType" "text/plain",
+      "metadata" {},
+      "raw" "dGNr"}],
+    "referenceTaskIds" [],
+    "role" "ROLE_AGENT",
+    "taskId" ""}}},
+ "several parts"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"message"
+   {"contextId" "",
+    "extensions" [],
+    "messageId" "m6",
+    "metadata" {},
+    "parts"
+    [{"filename" "", "mediaType" "", "metadata" {}, "text" "a"}
+     {"data" ["x" 1.5 false],
+      "filename" "",
+      "mediaType" "",
+      "metadata" {}}
+     {"filename" "", "mediaType" "", "metadata" {}, "url" "u"}],
+    "referenceTaskIds" [],
+    "role" "ROLE_USER",
+    "taskId" ""}}},
+ "text, user"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"message"
+   {"contextId" "",
+    "extensions" [],
+    "messageId" "m1",
+    "metadata" {},
+    "parts"
+    [{"filename" "", "mediaType" "", "metadata" {}, "text" "hello"}],
+    "referenceTaskIds" [],
+    "role" "ROLE_USER",
+    "taskId" ""}}},
+ "url part"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"message"
+   {"contextId" "",
+    "extensions" [],
+    "messageId" "m4",
+    "metadata" {},
+    "parts"
+    [{"filename" "output.txt",
+      "mediaType" "text/plain",
+      "metadata" {},
+      "url" "https://example.com/output.txt"}],
+    "referenceTaskIds" [],
+    "role" "ROLE_AGENT",
+    "taskId" ""}}}}

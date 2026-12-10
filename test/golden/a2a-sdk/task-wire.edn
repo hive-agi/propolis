@@ -1,0 +1,136 @@
+{"auth required"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c3",
+    "history" [],
+    "id" "t7",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_AUTH_REQUIRED",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}},
+ "cancelled"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c3",
+    "history" [],
+    "id" "t5",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_CANCELED",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}},
+ "completed, artifact"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts"
+    [{"artifactId" "a1",
+      "description" "the output",
+      "extensions" [],
+      "metadata" {"size" 4.0},
+      "name" "out",
+      "parts"
+      [{"filename" "",
+        "mediaType" "",
+        "metadata" {},
+        "text" "done"}]}],
+    "contextId" "c1",
+    "history" [],
+    "id" "t2",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_COMPLETED",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}},
+ "failed"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c3",
+    "history" [],
+    "id" "t4",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_FAILED",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}},
+ "input required, history"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c2",
+    "history"
+    [{"contextId" "",
+      "extensions" [],
+      "messageId" "h1",
+      "metadata" {},
+      "parts"
+      [{"filename" "", "mediaType" "", "metadata" {}, "text" "do it"}],
+      "referenceTaskIds" [],
+      "role" "ROLE_USER",
+      "taskId" ""}],
+    "id" "t3",
+    "metadata" {"priority" "high"},
+    "status"
+    {"message"
+     {"contextId" "",
+      "extensions" [],
+      "messageId" "q",
+      "metadata" {},
+      "parts"
+      [{"filename" "",
+        "mediaType" "",
+        "metadata" {},
+        "text" "which one?"}],
+      "referenceTaskIds" [],
+      "role" "ROLE_AGENT",
+      "taskId" ""},
+     "state" "TASK_STATE_INPUT_REQUIRED",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}},
+ "rejected"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c3",
+    "history" [],
+    "id" "t6",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_REJECTED",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}},
+ "submitted"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c3",
+    "history" [],
+    "id" "t8",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_SUBMITTED",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}},
+ "working"
+ {"id" "1",
+  "jsonrpc" "2.0",
+  "result"
+  {"task"
+   {"artifacts" [],
+    "contextId" "c1",
+    "history" [],
+    "id" "t1",
+    "metadata" {},
+    "status"
+    {"state" "TASK_STATE_WORKING",
+     "timestamp" "2026-01-02T03:04:05.006Z"}}}}}
