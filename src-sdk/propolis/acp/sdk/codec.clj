@@ -396,7 +396,10 @@
 ;; ---------------------------------------------------------------------------
 ;; initialize
 
-(defn- ->implementation ^AcpSchema$Implementation [i]
+(defn ->implementation
+  "Implementation map ({:name :version :title?}) -> the SDK record. Public for
+  the client adapter, which spells one as clientInfo."
+  ^AcpSchema$Implementation [i]
   (when i (AcpSchema$Implementation. ^String (:name i) ^String (:version i) ^String (:title i) (jmap (:_meta i)))))
 
 (defn- implementation->map [^AcpSchema$Implementation i]
@@ -415,7 +418,7 @@
                  :url (when-let [u (.url e)] (with-meta* {} (.meta u)))}
       (.meta e))))
 
-(defn- ->client-capabilities
+(defn ->client-capabilities
   "ClientCapabilities map -> record. acp-core 0.81.0 models fs, terminal,
   session (configOptions only), auth and elicitation; this codec encodes fs,
   terminal, auth and elicitation. session, subagents and plan (stabilized
