@@ -292,6 +292,66 @@
   [:map [:requiredCapabilities ClientCapabilities]])
 
 ;; ---------------------------------------------------------------------------
+;; Skills extension (io.modelcontextprotocol/skills, SEP-2640)
+;; From github.com/modelcontextprotocol/ext-skills schema/beta/schema.json at
+;; commit dbb463d860160217d15fabb597ac9d079fdaf16c, which is based on
+;; 2026-07-28. Served in every revision (see skills-contracts). Constants,
+;; URIs, cursors and errors are in propolis.mcp.skills.
+
+(def skill-digest-re
+  "`sha256:` then 64 lowercase hex characters: the digest of a file's raw bytes."
+  #"^sha256:[0-9a-f]{64}$")
+
+(def SkillResource
+  "One file of a skill: its resource uri, digest and size in bytes."
+  [:map
+   [:uri :string]
+   [:digest [:re {:gen/elements [(str "sha256:" (apply str (repeat 64 "0")))]} skill-digest-re]]
+   [:size [:int {:min 0}]]])
+
+(def SkillFrontmatter
+  "The SKILL.md frontmatter rendered verbatim as a JSON object: name and
+  description always present, every other field passed through. The Agent
+  Skills rules on these values are propolis.skills.spec."
+  [:map ["name" :string] ["description" :string]])
+
+(def Skill
+  "A skill entry: uri of its SKILL.md, its frontmatter, and either the
+  complete manifest of its files or \"dynamic\"."
+  [:map
+   [:uri :string]
+   [:frontmatter SkillFrontmatter]
+   [:resources [:or [:vector {:gen/max 2} SkillResource] [:= "dynamic"]]]
+   [:_meta {:optional true} Meta]])
+
+(def ListSkillsRequestParams
+  "params of skills/list (PaginatedRequestParams)."
+  [:map [:cursor {:optional true} :string] [:_meta {:optional true} Meta]])
+
+(def GetSkillRequestParams
+  "params of skills/get."
+  [:map [:uri :string] [:_meta {:optional true} Meta]])
+
+(def ListSkillsResult
+  "The result of skills/list. Cacheable: ttlMs and cacheScope are required."
+  [:map
+   [:skills [:vector {:gen/max 2} Skill]]
+   [:nextCursor {:optional true} :string]
+   [:resultType ResultType]
+   [:ttlMs [:int {:min 0}]]
+   [:cacheScope (into [:enum] cache-scopes)]
+   [:_meta {:optional true} Meta]])
+
+(def GetSkillResult
+  "The result of skills/get. Cacheable: ttlMs and cacheScope are required."
+  [:map
+   [:skill Skill]
+   [:resultType ResultType]
+   [:ttlMs [:int {:min 0}]]
+   [:cacheScope (into [:enum] cache-scopes)]
+   [:_meta {:optional true} Meta]])
+
+;; ---------------------------------------------------------------------------
 ;; Narrowing to one revision
 
 (def ^:private base
@@ -299,7 +359,24 @@
    :list-tools-result ListToolsResult :resource Resource :read-resource-result ReadResourceResult
    :list-resources-result ListResourcesResult :content-block ContentBlock
    :initialize-request-params InitializeRequestParams :initialize-result InitializeResult
-   :discover-result DiscoverResult :input-required-result InputRequiredResult})
+   :discover-result DiscoverResult :input-required-result InputRequiredResult
+   :skill Skill :list-skills-request-params ListSkillsRequestParams
+   :get-skill-request-params GetSkillRequestParams
+   :list-skills-result ListSkillsResult :get-skill-result GetSkillResult})
+
+(def ^:private modern-only
+  "Contracts 2026-07-28 introduced, absent before it."
+  #{:discover-result :input-required-result})
+
+(def skills-contracts
+  "The io.modelcontextprotocol/skills contracts. An extension is agreed by
+  capability, so a server serves skills/* in whatever revision the session
+  speaks (propolis.mcp.methods). Its wire shape is fixed by the extension's
+  own schema (based on 2026-07-28: resultType, ttlMs and cacheScope always
+  required), not by the session's revision: schema-for answers the same
+  schema for every modelled revision."
+  #{:skill :list-skills-request-params :get-skill-request-params
+    :list-skills-result :get-skill-result})
 
 (def contracts "The contract keys schema-for knows." (vec (sort (keys base))))
 
@@ -326,7 +403,8 @@
     (cond
       (or (nil? era) (nil? s)) nil
       (and modern? (#{:initialize-request-params :initialize-result} contract)) nil
-      (and (not modern?) (#{:discover-result :input-required-result} contract)) nil
+      (and (not modern?) (modern-only contract)) nil
+      (skills-contracts contract) s
       :else
       (cond-> [:and s]
         (and modern? (results contract)) (conj [:map [:resultType ResultType]])

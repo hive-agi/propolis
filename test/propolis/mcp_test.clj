@@ -83,6 +83,14 @@
          (into #{} (remove (mm/methods-in "2026-07-28")) (mm/methods-in "2024-11-05"))))
   (is (= #{"server/discover" "subscriptions/listen" "notifications/subscriptions/acknowledged"}
          (into #{} (remove (mm/methods-in "2025-11-25")) (mm/methods-in "2026-07-28"))))
+  (is (= #{"skills/list" "skills/get"} (mm/extension-methods "io.modelcontextprotocol/skills")))
+  (is (= "io.modelcontextprotocol/skills" (mm/extension-of "skills/get")))
+  (is (nil? (mm/extension-of "tools/call")))
+  (is (= :skills/list (mm/kw-of "skills/list")))
+  (is (= :tools/call (mm/kw-of "tools/call") (mm/by-name "tools/call")))
+  (is (nil? (mm/by-name "skills/list")) "by-name stays the core table it was before extensions")
+  (is (nil? (mm/kw-of "vendor/custom")))
+  (is (every? #(= (mm/methods-in %) (mm/core-methods-in %)) rev/ordered) "core-methods-in is an alias")
   (is (= 24 (count (mm/methods-in "2024-11-05")) (count (mm/methods-in "2025-03-26"))))
   (is (= 25 (count (mm/methods-in "2025-06-18"))))
   (is (= 31 (count (mm/methods-in "2025-11-25"))))
@@ -124,6 +132,38 @@
          (get-in examples ["MissingRequiredClientCapabilityError/missing-elicitation-capability" :error :code])))
   (is (m/validate s/MissingRequiredClientCapabilityData
                   (get-in examples ["MissingRequiredClientCapabilityError/missing-elicitation-capability" :error :data]))))
+
+(deftest extension-methods-are-in-no-union-and-never-dropped
+  (testing "methods-in and served-by keep their meaning: core unions only"
+    (doseq [r rev/ordered m (mm/extension-methods "io.modelcontextprotocol/skills")]
+      (is (not (contains? (mm/methods-in r) m)) [r m])
+      (is (not (contains? (mm/served-by r :server) m)) [r m])))
+  (testing "bb-mcp's pattern: a method the table knows but the revision lacks is refused"
+    (doseq [r rev/ordered m ["skills/list" "skills/get"]]
+      (is (not (and (contains? mm/by-name m) (not (contains? (mm/methods-in r) m))))
+          (str "bb-mcp's (by-name and not methods-in) idiom must not refuse " m " in " r))
+      (is (false? (mm/dropped-in? r m)) [r m]))))
+
+(deftest dropped-in-is-the-core-revision-gap
+  (is (true? (mm/dropped-in? "2026-07-28" "initialize")))
+  (is (true? (mm/dropped-in? "2026-07-28" "ping")))
+  (is (true? (mm/dropped-in? "2024-11-05" "server/discover")))
+  (is (false? (mm/dropped-in? "2025-11-25" "initialize")))
+  (is (false? (mm/dropped-in? "2026-07-28" "tools/call")))
+  (is (false? (mm/dropped-in? "2026-07-28" "vendor/custom")) "unknown methods go to the server's handler")
+  (doseq [r rev/ordered [k {:keys [method extension]}] mm/methods]
+    (is (= (and (nil? extension) (not (contains? (mm/methods-in r) method)))
+           (mm/dropped-in? r method))
+        [r k])))
+
+(deftest skills-contracts-hold-in-every-revision
+  (doseq [c [:skill :list-skills-request-params :get-skill-request-params :list-skills-result :get-skill-result]
+          r rev/ordered]
+    (is (= (s/schema-for c "2026-07-28") (s/schema-for c r)) [c r]))
+  (is (nil? (s/schema-for :skill "1900-01-01")))
+  (is (m/validate (s/schema-for :list-skills-result "2026-07-28")
+                  {:skills [] :resultType "complete" :ttlMs 0 :cacheScope "private"}))
+  (is (not (m/validate s/SkillResource {:uri "skill://a/SKILL.md" :digest "sha256:ABC" :size 1}))))
 
 (deftest schema-for-narrows
   (is (nil? (s/schema-for :initialize-result "2026-07-28")))
