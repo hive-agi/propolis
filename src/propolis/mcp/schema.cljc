@@ -295,7 +295,7 @@
 ;; Skills extension (io.modelcontextprotocol/skills, SEP-2640)
 ;; From github.com/modelcontextprotocol/ext-skills schema/beta/schema.json at
 ;; commit dbb463d860160217d15fabb597ac9d079fdaf16c, which is based on
-;; 2026-07-28: schema-for answers these for that revision only. Constants,
+;; 2026-07-28. Served in every revision (see skills-contracts). Constants,
 ;; URIs, cursors and errors are in propolis.mcp.skills.
 
 (def skill-digest-re
@@ -365,10 +365,18 @@
    :list-skills-result ListSkillsResult :get-skill-result GetSkillResult})
 
 (def ^:private modern-only
-  "Contracts 2026-07-28 introduced, absent before it: discover,
-  input_required and the skills extension (specified against 2026-07-28)."
-  #{:discover-result :input-required-result :skill :list-skills-request-params
-    :get-skill-request-params :list-skills-result :get-skill-result})
+  "Contracts 2026-07-28 introduced, absent before it."
+  #{:discover-result :input-required-result})
+
+(def skills-contracts
+  "The io.modelcontextprotocol/skills contracts. An extension is agreed by
+  capability, so a server serves skills/* in whatever revision the session
+  speaks (propolis.mcp.methods). Its wire shape is fixed by the extension's
+  own schema (based on 2026-07-28: resultType, ttlMs and cacheScope always
+  required), not by the session's revision: schema-for answers the same
+  schema for every modelled revision."
+  #{:skill :list-skills-request-params :get-skill-request-params
+    :list-skills-result :get-skill-result})
 
 (def contracts "The contract keys schema-for knows." (vec (sort (keys base))))
 
@@ -382,8 +390,7 @@
 (defn schema-for
   "(contract, revision) -> the malli schema of `contract` (one of `contracts`)
   as `revision` defines it, or nil when that revision has no such contract
-  (initialize in 2026-07-28; discover, input_required and the skills
-  extension contracts before it) or the
+  (initialize in 2026-07-28; discover and input_required before it) or the
   revision is unknown. Narrows the union defs: the modern era requires
   resultType, and ttlMs/cacheScope on cacheable results; a legacy revision
   limits content block types to its own, structuredContent to an object (or
@@ -397,6 +404,7 @@
       (or (nil? era) (nil? s)) nil
       (and modern? (#{:initialize-request-params :initialize-result} contract)) nil
       (and (not modern?) (modern-only contract)) nil
+      (skills-contracts contract) s
       :else
       (cond-> [:and s]
         (and modern? (results contract)) (conj [:map [:resultType ResultType]])

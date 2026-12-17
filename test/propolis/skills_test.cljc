@@ -7,6 +7,8 @@
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [malli.core :as m]
+            [propolis.mcp.methods :as mm]
+            [propolis.mcp.revisions :as rev]
             [propolis.mcp.schema :as s]
             [propolis.mcp.skills :as ms]
             [propolis.skills.frontmatter :as fm]
@@ -191,6 +193,15 @@
     (is (= -32603 (:code (ms/unavailable "disk gone"))))
     (is (= {:uri "skill://alpha/SKILL.md" :name "alpha" :description "d" :mimeType "text/markdown"}
            (ms/resource-descriptor (first skills))))))
+
+(deftest skills-methods-are-servable-in-every-revision
+  ;; Here too, so bb and cljw (where bb-mcp runs) check it, not only the JVM.
+  (doseq [r rev/ordered m ["skills/list" "skills/get"]]
+    (is (false? (mm/dropped-in? r m)) [r m])
+    (is (not (contains? (mm/methods-in r) m)) [r m])
+    (is (not (and (contains? mm/by-name m) (not (contains? (mm/methods-in r) m)))) [r m])
+    (is (= (s/schema-for :list-skills-result "2026-07-28") (s/schema-for :list-skills-result r)) r))
+  (is (true? (mm/dropped-in? "2026-07-28" "initialize"))))
 
 (deftest a-dynamic-skill-is-a-skill
   (is (m/validate s/Skill (assoc (entry "gen") :resources ms/dynamic)))
