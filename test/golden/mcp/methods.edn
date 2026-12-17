@@ -141,6 +141,8 @@
     "resources/read"
     "resources/templates/list"
     "server/discover"
+    "skills/get"
+    "skills/list"
     "subscriptions/listen"
     "tools/call"
     "tools/list"},

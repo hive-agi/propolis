@@ -10,12 +10,19 @@
   :input-request is the set of revisions where the method is no longer a
   JSON-RPC request but a request embedded in an InputRequiredResult
   (2026-07-28 multi-round tool results). :side-in overrides :side for a
-  revision whose unions narrow it."
+  revision whose unions narrow it.
+
+  :extension names the MCP extension that defines a method outside the
+  core unions (io.modelcontextprotocol/skills: skills/list, skills/get); its
+  :revisions are the revisions that extension is specified against, so a
+  server that implements it answers it there. `core-methods-in` leaves
+  extension methods out."
   (:refer-clojure :exclude [methods]))
 
 (def ^:private legacy #{"2024-11-05" "2025-03-26" "2025-06-18" "2025-11-25"})
 (def ^:private every-rev (conj legacy "2026-07-28"))
 (def ^:private modern #{"2026-07-28"})
+(def ^:private skills-extension "io.modelcontextprotocol/skills")
 
 (def methods
   "kw -> {:method wire-name :side :server|:client|:both :kind :request|:notification
@@ -66,7 +73,12 @@
    :server/discover          {:method "server/discover" :side :server :kind :request :revisions modern}
    :subscriptions/listen     {:method "subscriptions/listen" :side :server :kind :request :revisions modern}
    :notifications/subscriptions-acknowledged
-   {:method "notifications/subscriptions/acknowledged" :side :client :kind :notification :revisions modern}})
+   {:method "notifications/subscriptions/acknowledged" :side :client :kind :notification :revisions modern}
+   ;; io.modelcontextprotocol/skills (SEP-2640), specified against 2026-07-28.
+   :skills/list              {:method "skills/list" :side :server :kind :request :revisions modern
+                              :extension skills-extension}
+   :skills/get               {:method "skills/get" :side :server :kind :request :revisions modern
+                              :extension skills-extension}})
 
 (defn method-name "kw -> wire method name, or nil." [kw] (get-in methods [kw :method]))
 
@@ -76,6 +88,25 @@
   "revision -> sorted set of the wire names its JSON-RPC unions carry."
   [revision]
   (into (sorted-set) (keep (fn [[_ v]] (when (contains? (:revisions v) revision) (:method v)))) methods))
+
+(defn core-methods-in
+  "revision -> sorted set of the wire names the core JSON-RPC unions of that
+  revision carry (no extension method)."
+  [revision]
+  (into (sorted-set)
+        (keep (fn [[_ v]] (when (and (contains? (:revisions v) revision) (nil? (:extension v))) (:method v))))
+        methods))
+
+(defn extension-of
+  "The extension id that defines wire method `method`, or nil for a core
+  method (or an unknown one)."
+  [method]
+  (get-in methods [(by-name method) :extension]))
+
+(defn extension-methods
+  "extension id -> sorted set of the wire names it defines."
+  [extension]
+  (into (sorted-set) (keep (fn [[_ v]] (when (= extension (:extension v)) (:method v)))) methods))
 
 (defn served-by
   "(revision, :server|:client) -> sorted set of the wire names that side

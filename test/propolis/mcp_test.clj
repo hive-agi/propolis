@@ -82,11 +82,19 @@
            "notifications/roots/list_changed" "sampling/createMessage" "roots/list"}
          (into #{} (remove (mm/methods-in "2026-07-28")) (mm/methods-in "2024-11-05"))))
   (is (= #{"server/discover" "subscriptions/listen" "notifications/subscriptions/acknowledged"}
-         (into #{} (remove (mm/methods-in "2025-11-25")) (mm/methods-in "2026-07-28"))))
+         (into #{} (remove (mm/methods-in "2025-11-25")) (mm/core-methods-in "2026-07-28"))))
+  (is (= #{"skills/list" "skills/get"}
+         (into #{} (remove (mm/core-methods-in "2026-07-28")) (mm/methods-in "2026-07-28")))
+      "the skills extension (SEP-2640) adds two methods on 2026-07-28")
+  (is (= #{"skills/list" "skills/get"} (mm/extension-methods "io.modelcontextprotocol/skills")))
+  (is (= "io.modelcontextprotocol/skills" (mm/extension-of "skills/get")))
+  (is (nil? (mm/extension-of "tools/call")))
+  (is (every? #(= (mm/methods-in %) (mm/core-methods-in %)) ["2024-11-05" "2025-11-25"]))
   (is (= 24 (count (mm/methods-in "2024-11-05")) (count (mm/methods-in "2025-03-26"))))
   (is (= 25 (count (mm/methods-in "2025-06-18"))))
   (is (= 31 (count (mm/methods-in "2025-11-25"))))
-  (is (= 18 (count (mm/methods-in "2026-07-28"))))
+  (is (= 18 (count (mm/core-methods-in "2026-07-28"))))
+  (is (= 20 (count (mm/methods-in "2026-07-28"))))
   (is (every? #(mm/input-request? "2026-07-28" %) ["sampling/createMessage" "roots/list" "elicitation/create"]))
   (is (not (mm/input-request? "2025-06-18" "roots/list")))
   (is (= #{"notifications/cancelled"} (into #{} (filter mm/notification?) (mm/served-by "2026-07-28" :server))))
@@ -124,6 +132,14 @@
          (get-in examples ["MissingRequiredClientCapabilityError/missing-elicitation-capability" :error :code])))
   (is (m/validate s/MissingRequiredClientCapabilityData
                   (get-in examples ["MissingRequiredClientCapabilityError/missing-elicitation-capability" :error :data]))))
+
+(deftest skills-contracts-are-modern-only
+  (doseq [c [:skill :list-skills-request-params :get-skill-request-params :list-skills-result :get-skill-result]]
+    (is (some? (s/schema-for c "2026-07-28")) c)
+    (is (nil? (s/schema-for c "2025-11-25")) c))
+  (is (m/validate (s/schema-for :list-skills-result "2026-07-28")
+                  {:skills [] :resultType "complete" :ttlMs 0 :cacheScope "private"}))
+  (is (not (m/validate s/SkillResource {:uri "skill://a/SKILL.md" :digest "sha256:ABC" :size 1}))))
 
 (deftest schema-for-narrows
   (is (nil? (s/schema-for :initialize-result "2026-07-28")))
