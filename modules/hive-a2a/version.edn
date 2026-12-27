@@ -5,7 +5,7 @@
 ;; ../../VERSION here and pins the propolis dep to it). :publish :none until
 ;; that release step exists; nothing is published from this directory today.
 {:lib      io.github.hive-agi/hive-a2a
- :license  {:name "MIT" :url "https://opensource.org/licenses/MIT"}
+ :license  {:name "LicenseRef-MITNC-1.1" :url "https://github.com/the-shop/mitnc/blob/v1.1/LICENSE"}
  :scm-url  "https://github.com/hive-agi/propolis"
  :src-dirs ["src" "resources"]
  :publish  :none}

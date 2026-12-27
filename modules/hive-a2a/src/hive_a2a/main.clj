@@ -4,7 +4,7 @@
   (:require [hive-a2a.addon :as addon]
             [hive-addon.protocol :as proto]))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (defn -main [& [port]]
   (let [a (addon/addon-ctor)

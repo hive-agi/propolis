@@ -18,7 +18,7 @@
             [propolis.core.errors :as errors])
   (:import (java.time Instant)))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (def default-page-size 50)
 

@@ -21,7 +21,7 @@
   (:import (java.nio.charset StandardCharsets)
            (java.security MessageDigest)))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (def loopback #{"127.0.0.1" "0:0:0:0:0:0:0:1" "::1" "localhost"})
 
