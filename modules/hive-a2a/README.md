@@ -1,6 +1,6 @@
 # hive-a2a
 
-A hive addon (MIT) that serves hive agents over the **A2A v1 JSON-RPC** standard
+A hive addon (MITNC-1.1) that serves hive agents over the **A2A v1 JSON-RPC** standard
 through the official **a2a-java SDK** (1.5.1.Final). The SDK's
 `DefaultRequestHandler` owns the wire. It is wired by hand, with no Quarkus and no
 CDI container, and served by Aleph. hive supplies the agent side through the

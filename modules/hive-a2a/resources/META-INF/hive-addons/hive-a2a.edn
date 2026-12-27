@@ -13,6 +13,6 @@
  :addon/config       {}
  :addon/capabilities #{:tools :health-reporting}
  :addon/description  "Serves hive agents over the A2A v1 JSON-RPC standard through the official a2a-java SDK: a message becomes a hive run, its turns stream back as artifacts."
- :addon/license      "MIT"
+ :addon/license      "LicenseRef-MITNC-1.1"
  :addon/maturity     :experimental
  :addon/trust-class  :foss}

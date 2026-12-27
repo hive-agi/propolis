@@ -4,7 +4,7 @@ A small, protocol-neutral Clojure kernel for agent interoperability over
 **A2A 1.0** (Agent2Agent), **ACP v1** (Agent Client Protocol) and **MCP**
 (Model Context Protocol, revisions 2024-11-05 to 2026-07-28). It is pure
 `.cljc`, depends only on `org.clojure/clojure` and `metosin/malli`, and is
-licensed MIT.
+source-available under the MIT + No Capture License 1.1.
 
 What it holds:
 - **The JSON-RPC 2.0 envelope.**
@@ -217,4 +217,6 @@ SDK cannot run inside hive, or a cljc/bb consumer needs map schemas.
 
 ## Licence
 
-MIT, see `LICENSE`. Third-party attributions are in `NOTICE`.
+MIT + No Capture License 1.1 (source-available, not OSI open source), see
+`LICENSE`. Versions up to 0.1.6 were published under MIT and stay so.
+Third-party attributions are in `NOTICE`.

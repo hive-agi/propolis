@@ -11,7 +11,7 @@
    is configured, so a loopback stub (the TCK) is honest about being open."
   (:require [clojure.string :as str]))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (def bearer-scheme-name "bearer")
 

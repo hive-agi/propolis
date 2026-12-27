@@ -25,7 +25,7 @@
             [propolis.core.errors :as errors])
   (:import (java.util UUID)))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (defn- uuid [] (str (UUID/randomUUID)))
 
