@@ -1,6 +1,7 @@
 propolis
 Copyright (c) 2026 Pedro Gomes Branquinho (BuddhiLW) and hive-agi contributors.
-Licensed under the MIT License (see LICENSE).
+Licensed under the MIT + No Capture License 1.1 (LicenseRef-MITNC-1.1, see
+LICENSE).
 
 This package is written from the public specifications. It contains no code
 copied from any SDK or from hive-mcp.

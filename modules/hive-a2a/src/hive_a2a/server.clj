@@ -68,7 +68,7 @@
            (org.a2aproject.sdk.transport.jsonrpc.handler JSONRPCHandler)
            (com.google.gson JsonSyntaxException)))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (set! *warn-on-reflection* true)
 

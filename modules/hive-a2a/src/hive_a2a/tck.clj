@@ -21,7 +21,7 @@
             [propolis.a2a.v1.ports :as ports])
   (:import (java.util UUID)))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (defn- mid [] (str (UUID/randomUUID)))
 (defn- status [state & [message]]

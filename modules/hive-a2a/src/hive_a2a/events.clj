@@ -14,7 +14,7 @@
    propolis.a2a.sdk.adapter turns into AgentEmitter calls."
   (:require [propolis.core.lifecycle :as life]))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (defn task-state
   "RunState keyword -> A2A TaskState string, through the lifecycle tables."

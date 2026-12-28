@@ -25,7 +25,7 @@
             [hive-spi.agent.run-control :as rc]
             [hive-spi.swarm.ports.messaging :as msg]))
 
-;; SPDX-License-Identifier: MIT
+;; SPDX-License-Identifier: LicenseRef-MITNC-1.1
 
 (def addon-id "hive.a2a")
 
