@@ -37,6 +37,10 @@
   (is (= "/.well-known/oauth-protected-resource/mcp" (a/metadata-path resource)))
   (is (= "/.well-known/oauth-protected-resource/mcp" (a/metadata-path "https://h/mcp?x=1"))))
 
+(deftest a-resource-without-a-path-has-a-metadata-path
+  (is (= [a/well-known-segment a/well-known-segment a/well-known-segment]
+         (map a/metadata-path ["https://h" "https://h/" "https://h:8443"]))))
+
 (deftest metadata-document
   (let [doc (a/protected-resource-metadata {:resource resource :authorization-servers [issuer] :scopes ["hive:mcp"]})]
     (is (m/validate a/ProtectedResourceMetadata doc))
@@ -46,6 +50,18 @@
     (is (not (a/metadata-for? "https://mcp.example.com/mcp/" doc)) "exact comparison, no normalisation")
     (is (not (a/metadata-for? nil {})))
     (is (not (m/validate a/ProtectedResourceMetadata (assoc doc :authorization_servers []))))))
+
+(deftest a-resource-uri-is-judged-in-linear-time
+  (testing "the language"
+    (is (every? (partial m/validate a/ResourceUri)
+                ["https://h" "https://h/" "http://h?x=1" "https://h:8443/a/mcp" "https://h/mcp?x=1" resource]))
+    (is (not-any? (partial m/validate a/ResourceUri)
+                  ["https://h/a b" "https://h/#f" "ftp://h" "https://" "https:///x" "//h/x" nil])))
+  (testing "200,000 characters of host and a fragment: hours when quadratic"
+    (let [hostile (str "https://" (str/join (repeat 200000 "a")) "#")
+          answer  (future [(m/validate a/ResourceUri hostile) (a/metadata-url hostile) (a/metadata-path hostile)])]
+      (is (= [false nil nil] (deref answer 10000 :too-slow)))
+      (future-cancel answer))))
 
 ;; ---------------------------------------------------------------------------
 ;; Challenge
@@ -94,8 +110,14 @@
 
 (deftest bearer-tokens
   (is (= "abc.def-_~+/==" (a/bearer-token "Bearer abc.def-_~+/==")))
-  (is (= "abc" (a/bearer-token "bearer abc")))
-  (is (every? nil? (map a/bearer-token [nil "" "Bearer" "Bearer " "Basic abc" "Bearer a b" "Bearer a\nb" "xBearer a"]))))
+  (is (= ["abc" "abc" "abc"] (map a/bearer-token ["bearer abc" "BEARER abc" "bEaReR   abc"])))
+  (is (every? nil? (map a/bearer-token [nil "" "Bearer" "Bearer " "Basic abc" "Token a" "Bearer a b" "Bearer a,b"
+                                        "Bearer a, Bearer b" "Bearer a;b" " Bearer a" "Bearer\ta" "Bearer a\nb"
+                                        "Bearer a\n" "xBearer a"]))))
+
+(deftest every-regex-loads-in-javascript
+  (testing "ClojureScript emits a literal unchanged, and Node 22 refuses an inline flag group"
+    (is (not (re-find #"\(\?[a-zA-Z]" (slurp "src/propolis/mcp/authorization.cljc"))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Decision
@@ -139,11 +161,49 @@
     (is (:allowed? (a/decide p (assoc good :nbf (+ now 30)) now)))
     (is (= :not-yet-valid (:reason (a/decide p (assoc good :nbf (+ now 31)) now))))))
 
-(deftest roles-without-a-path-are-refused-twice
-  (testing "the schema rejects the policy, and the decision fails closed anyway"
-    (is (m/validate a/Policy policy))
-    (is (not (m/validate a/Policy (dissoc policy :roles-path))))
-    (is (= :missing-role (:reason (a/decide (dissoc policy :roles-path) good now))))))
+(deftest a-time-that-is-no-instant-refuses-and-never-throws
+  (doseq [p [policy (assoc policy :leeway-s 30)]]
+    (doseq [exp [Long/MAX_VALUE 99999999999999999999999999 1e26 ##Inf ##NaN "1000060" nil]]
+      (is (= [401 :no-expiry] ((juxt :status :reason) (a/decide p (assoc good :exp exp) now))) (pr-str exp)))
+    (doseq [exp [Long/MIN_VALUE ##-Inf]]
+      (is (= 401 (:status (a/decide p (assoc good :exp exp) now))) (pr-str exp)))
+    (doseq [nbf ["0" Long/MIN_VALUE Long/MAX_VALUE ##Inf ##-Inf ##NaN]]
+      (is (= [401 :not-yet-valid] ((juxt :status :reason) (a/decide p (assoc good :nbf nbf) now))) (pr-str nbf))))
+  (testing "a fraction of a second is an instant"
+    (is (:allowed? (a/decide policy (assoc good :exp (+ now 0.5) :nbf (- now 0.5)) now)))
+    (is (= :expired (:reason (a/decide policy (assoc good :exp (- now 0.5)) now)))))
+  (testing "claims that are no map"
+    (is (= [401 :malformed-claims] ((juxt :status :reason) (a/decide policy [1 2 3] now))))))
+
+(deftest every-scope-and-every-role-is-demanded
+  (let [p    (assoc policy :scopes ["a" "b"] :roles ["operator" "admin"])
+        both (assoc good :scope "a b" :realm_access {:roles ["admin" "operator"]})]
+    (is (:allowed? (a/decide p both now)))
+    (is (= [:missing-scope :missing-scope] (map #(:reason (a/decide p (assoc both :scope %) now)) ["a" "b"])))
+    (is (= [:missing-role :missing-role]
+           (map #(:reason (a/decide p (assoc both :realm_access {:roles [%]}) now)) ["admin" "operator"])))))
+
+(deftest a-policy-that-is-not-valid-lets-nobody-in
+  (is (m/validate a/Policy policy))
+  (doseq [[what p claims]
+          [["demands nothing"        {:issuer issuer :resource resource} good]
+           ["demands empty lists"    {:issuer issuer :resource resource :scopes [] :roles []} good]
+           ["a misspelled key"       {:issuer issuer :resource resource :scope ["hive:mcp"]} (dissoc good :scope)]
+           ["no issuer"              (dissoc policy :issuer) (dissoc good :iss)]
+           ["no resource"            (dissoc policy :resource) good]
+           ["roles without a path"   (dissoc policy :roles-path) good]
+           ["no number as leeway"    (assoc policy :leeway-s nil) good]
+           ["no policy"              nil good]
+           ["not a map"              [1 2 3] good]
+           ["no policy and no token" nil nil]]
+          :let [d (a/decide p claims now)]]
+    (testing what
+      (is (not (m/validate a/Policy p)))
+      (is (= {:allowed? false :status 403 :reason :invalid-policy} d))
+      (is (m/validate a/Decision d))))
+  (testing "one demand is enough"
+    (is (:allowed? (a/decide (dissoc policy :scopes) good now)))
+    (is (:allowed? (a/decide (dissoc policy :roles :roles-path) good now)))))
 
 (defspec any-set-of-breakages-refuses 200
   (prop/for-all [ks (gen/not-empty (gen/set (gen/elements (vec (keys breakages)))))]

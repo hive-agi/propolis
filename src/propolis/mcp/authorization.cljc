@@ -13,14 +13,15 @@
   modelcontextprotocol.io. MCP servers MUST publish the metadata, MUST accept
   only tokens issued for themselves (the audience check) and MUST answer 401
   for an invalid or expired token, 403 for insufficient permissions."
-  (:require [clojure.string :as str]))
+  (:require [clojure.string :as str]
+            [malli.core :as m]))
 
 ;; ---------------------------------------------------------------------------
 ;; Protected resource metadata (RFC 9728 section 2)
 
 (def ResourceUri
   "An absolute http(s) URI with a host and no fragment (RFC 8707 section 2)."
-  [:re #"^https?://[^/?#\s]+[^#\s]*$"])
+  [:re #"^https?://[^/?#\s]+([/?][^#\s]*)?$"])
 
 (def ScopeToken
   "One scope: printable ASCII without space, double quote or backslash
@@ -52,9 +53,10 @@
 (def well-known-segment "/.well-known/oauth-protected-resource")
 
 (defn- split-uri
-  "[origin rest] of an absolute http(s) URI, or nil."
+  "[origin rest] of an absolute http(s) URI, or nil. The rest starts with / or
+  ?, so no text splits in two ways and a long one takes linear time."
   [uri]
-  (when-let [[_ origin more] (re-find #"^(https?://[^/?#\s]+)([^#\s]*)$" (str uri))]
+  (when-let [[_ origin more] (re-find #"^(https?://[^/?#\s]+)([/?][^#\s]*)?$" (str uri))]
     [origin more]))
 
 (defn metadata-url
@@ -188,18 +190,20 @@
   "The token of an `Authorization` header value, or nil when it is absent, of
   another scheme or not a b64token (RFC 6750 section 2.1)."
   [header]
-  (second (re-find #"^(?i:bearer) +([A-Za-z0-9\-._~+/]+=*)$" (str header))))
+  (second (re-matches #"[Bb][Ee][Aa][Rr][Ee][Rr] +([A-Za-z0-9\-._~+/]+=*)" (str header))))
 
 ;; ---------------------------------------------------------------------------
 ;; The decision
 
 (def Policy
   "What a server demands of a token. :issuer and :resource are compared
-  exactly. :roles must ALL be held; :roles-path says where the authorization
-  server puts them, because that is vendor data (Keycloak realm roles live at
-  [:realm_access :roles]). :claims are further claims that must equal a given
-  string, vendor data again (Keycloak marks an access token `typ` Bearer, so
-  demanding it refuses an ID token). :leeway-s absorbs clock skew."
+  exactly. At least one scope or role is demanded: an audience alone would let
+  in every user the authorization server knows. :roles must ALL be held;
+  :roles-path says where the authorization server puts them, because that is
+  vendor data (Keycloak realm roles live at [:realm_access :roles]). :claims
+  are further claims that must equal a given string, vendor data again
+  (Keycloak marks an access token `typ` Bearer, so demanding it refuses an ID
+  token). :leeway-s absorbs clock skew."
   [:and
    [:map {:closed true}
     [:claims {:optional true} [:map-of :keyword [:string {:min 1}]]]
@@ -210,7 +214,9 @@
     [:roles-path {:optional true} [:vector {:min 1} :keyword]]
     [:leeway-s {:optional true} [:int {:min 0 :max 300}]]]
    [:fn {:error/message ":roles needs :roles-path"}
-    (fn [{:keys [roles roles-path]}] (or (empty? roles) (some? roles-path)))]])
+    (fn [{:keys [roles roles-path]}] (or (empty? roles) (some? roles-path)))]
+   [:fn {:error/message "name at least one of :scopes and :roles"}
+    (fn [{:keys [scopes roles]}] (boolean (or (seq scopes) (seq roles))))]])
 
 (def Decision
   "Allowed with the identity, or refused with the HTTP status, the RFC 6750
@@ -241,31 +247,48 @@
   RFC 6750 section 3.1 keeps codes for requests that tried to authenticate."
   {:allowed? false :status 401 :reason :no-token})
 
-(defn decide
-  "Judge `claims` (keyword keys, signature already verified) against `policy`
-  at `now-s`, seconds since the epoch. nil claims mean no token was sent.
-  Returns a `Decision`; never throws. Every missing or malformed claim is a
-  refusal: a token without `exp` or `sub` is not accepted."
-  [{:keys [issuer resource scopes roles roles-path leeway-s] demanded :claims :or {leeway-s 0}} claims now-s]
-  (let [{:keys [iss aud exp nbf sub]} claims
-        held (token-scopes claims)]
+(def ^:private valid-policy? (m/validator Policy))
+
+(defn- instant?
+  "True for a number of seconds every runtime holds exactly. Infinity, NaN and
+  anything beyond 2^53 are no point in time: as `exp` they would never expire."
+  [x]
+  (and (number? x) (<= -9007199254740991 x 9007199254740991)))
+
+(defn- judge
+  "The `Decision` over a map of claims under a valid policy."
+  [{:keys [issuer resource scopes roles roles-path leeway-s] demanded :claims :or {leeway-s 0}}
+   {:keys [iss aud exp nbf sub] :as claims}
+   now-s]
+  (let [held (token-scopes claims)]
     (cond
-      (nil? claims)                                             no-token
       (not= issuer iss)                                         (invalid :wrong-issuer)
       (not (contains? (strings aud) resource))                  (invalid :wrong-audience)
-      (not (number? exp))                                       (invalid :no-expiry)
+      (not (instant? exp))                                      (invalid :no-expiry)
       (>= now-s (+ exp leeway-s))                               (invalid :expired)
       (and (some? nbf)
-           (not (and (number? nbf) (<= (- nbf leeway-s) now-s)))) (invalid :not-yet-valid)
+           (not (and (instant? nbf) (<= (- nbf leeway-s) now-s)))) (invalid :not-yet-valid)
       (not (and (string? sub) (not (str/blank? sub))))          (invalid :no-subject)
       (not-every? (fn [[k v]] (= v (get claims k))) demanded)   (invalid :wrong-claim)
       (not-every? held scopes)
       {:allowed? false :status 403 :error "insufficient_scope" :reason :missing-scope :scopes (vec scopes)}
-      (and (seq roles)
-           (not (and roles-path
-                     (every? (strings (get-in claims roles-path)) roles))))
+      (not-every? (strings (get-in claims roles-path)) roles)
       {:allowed? false :status 403 :error "insufficient_scope" :reason :missing-role}
       :else {:allowed? true :subject sub :scopes held})))
+
+(defn decide
+  "Judge `claims` (keyword keys, signature already verified) against `policy`
+  at `now-s`, seconds since the epoch. nil claims mean no token was sent.
+  Returns a `Decision`; never throws. Every missing or malformed claim is a
+  refusal: a token without `exp` or `sub` is not accepted. A policy that is not
+  a valid `Policy` lets nobody in (:invalid-policy); a server should validate
+  its policy when it starts, so that this is seen before the first request."
+  [policy claims now-s]
+  (cond
+    (not (valid-policy? policy)) {:allowed? false :status 403 :reason :invalid-policy}
+    (nil? claims)                no-token
+    (not (map? claims))          (invalid :malformed-claims)
+    :else                        (judge policy claims now-s)))
 
 (defn refusal-challenge
   "The `WWW-Authenticate` value for a refused `decision` on `resource`. Only
