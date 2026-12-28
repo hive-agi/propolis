@@ -213,6 +213,34 @@
     (let [o (c/->mcp-content b)]
       (or (contains? o :propolis/unsupported) (mcp-block-2026 o)))))
 
+(deftest mcp-meta-is-a-json-object-or-absent
+  (doseq [[md expected] [[{:* ()} {:* []}]
+                         [{"" ()} {"" []}]
+                         [{:a '(1 (2))} {:a [1 [2]]}]
+                         [{:a #{1}} {:a [1]}]
+                         [{:a :k/v} {:a "k/v"}]
+                         [{:a {"b" [nil true 1.5]}} {:a {"b" [nil true 1.5]}}]
+                         [{:a 1.5M :b 1/2} {:a 1.5 :b 0.5}]
+                         [{} {}]
+                         [{1 2} nil]
+                         [{:a {1 2}} nil]
+                         [{:a ['sym]} nil]
+                         [{:a ##NaN} nil]
+                         [{:a ##Inf} nil]]
+          block [{:content/kind :text :text "hi"}
+                 {:content/kind :image :bytes "aW1n" :media-type "image/png"}
+                 {:content/kind :resource-link :uri "file:///r"}
+                 {:content/kind :file :uri "file:///r"}
+                 {:content/kind :resource :uri "file:///r" :text "body"}]]
+    (let [o (c/->mcp-content (assoc block :metadata md))]
+      (testing (pr-str md (:content/kind block))
+        (is (= expected (:_meta o)))
+        (is (mcp-block-2026 o))))))
+
+(defspec any-metadata-projects-to-valid-mcp 500
+  (prop/for-all [md (gen/map gen/any-equatable gen/any-equatable {:max-elements 4})]
+    (mcp-block-2026 (c/->mcp-content {:content/kind :text :text "hi" :metadata md}))))
+
 (deftest mcp-official-examples-round-trip
   (let [ex (edn/read-string (slurp "test/golden/mcp/spec-examples-2026-07-28.edn"))]
     (doseq [k ["TextContent/text-content" "AudioContent/audio-wav-content" "ResourceLink/file-resource-link"]]
