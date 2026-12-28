@@ -136,15 +136,37 @@
   :filename has no MCP member and is dropped. A :data block has no MCP block
   type: a tool returns data as CallToolResult.structuredContent. image and
   audio need :media-type (MCP requires mimeType); a :resource needs :text or
-  :bytes; a :file needs :uri. :metadata becomes _meta only when its keys are
-  all strings or keywords (a JSON object); any other map is dropped."
+  :bytes; a :file needs :uri. :metadata becomes _meta only when it is a JSON
+  object all the way down: string or keyword keys, JSON values. Lists and sets
+  in it become vectors, keyword values strings. Any other map is dropped."
   :content/kind)
 
+(defn- ->json
+  "x as a JSON value: a list, sequence or set becomes a vector, a keyword value
+  a string, a decimal or ratio a double. ::none when any part of x has no JSON
+  form: a map key that is neither string nor keyword, a non-finite number, a
+  symbol, a date."
+  [x]
+  (cond
+    (or (nil? x) (string? x) (boolean? x) (int? x)) x
+    (keyword? x) (subs (str x) 1)
+    (number? x)  (let [d (double x)] (if (== 0 (- d d)) d ::none))
+    (map? x)     (let [vs (mapv ->json (vals x))]
+                   (if (and (every? #(or (string? %) (keyword? %)) (keys x))
+                            (not-any? #{::none} vs))
+                     (zipmap (keys x) vs)
+                     ::none))
+    (coll? x)    (let [vs (mapv ->json x)] (if (some #{::none} vs) ::none vs))
+    :else        ::none))
+
 (defn- json-meta
-  "b with :metadata kept only when it is a JSON object (string or keyword keys)."
+  "b with :metadata as a JSON object (see ->json), or without it when it is not one."
   [b]
-  (let [md (:metadata b)]
-    (if (and md (not (every? #(or (string? %) (keyword? %)) (keys md)))) (dissoc b :metadata) b)))
+  (let [md (:metadata b)
+        j  (if (map? md) (->json md) ::none)]
+    (cond (nil? md)    b
+          (= ::none j) (dissoc b :metadata)
+          :else        (assoc b :metadata j))))
 
 (defmethod ->mcp-content :text [b] (with-common {:type "text" :text (:text b)} (dissoc (json-meta b) :media-type) mcp-keys))
 (defn- mcp-media [type b]
