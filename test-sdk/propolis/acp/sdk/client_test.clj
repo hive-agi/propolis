@@ -350,3 +350,36 @@
     (fn [cl]
       (is (= {:fs {:readTextFile true}} (:capabilities cl))
           "only what was supplied is claimed: writeTextFile and terminal are absent"))))
+
+(defn- auth-status-seen
+  "Build a client over a transport that only delivers, hand it one
+  auth/status_update line, and answer what `client-args` ([impl opts], built
+  from a promise) received."
+  [client-args]
+  (let [inbound (promise)
+        seen (promise)
+        transport (reify AcpClientTransport
+                    (connect [_ handler] (deliver inbound handler) (Mono/empty))
+                    (sendMessage [_ _] (Mono/empty))
+                    (closeGracefully [_] (Mono/empty))
+                    (close [_])
+                    (unmarshalFrom [_ v ref] (.convertValue mapper v ^TypeRef ref)))
+        [impl opts] (client-args seen)
+        cl (client/build-client impl (assoc opts :transport transport))
+        line "{\"jsonrpc\":\"2.0\",\"method\":\"auth/status_update\",\"params\":{\"state\":\"unauthenticated\",\"accounts\":[{\"label\":\"API key\",\"active\":false}]}}"]
+    (try
+      (.subscribe ^Mono (.apply ^Function (deref inbound 5000 nil)
+                                (Mono/just (AcpSchema/deserializeJsonRpcMessage mapper line))))
+      (deref seen 5000 :timeout)
+      (finally (client/close! cl)))))
+
+(deftest auth-status-updates-reach-the-client
+  (let [status {:state "unauthenticated" :accounts [{:label "API key" :active false}]}]
+    (is (m/validate schema/AuthStatusUpdateNotification status))
+    (testing "a caller fn"
+      (is (= status (auth-status-seen (fn [seen] [nil {:on-auth-status #(deliver seen %)}])))))
+    (testing "the port"
+      (is (= status (auth-status-seen
+                     (fn [seen] [(reify ports/IAcpAuthStatusListener
+                                   (auth-status-changed [_ notif] (deliver seen notif)))
+                                 {}])))))))

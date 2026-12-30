@@ -1,10 +1,11 @@
 (ns propolis.acp.sdk.codec-test
-  "The ACP codec against the official java-sdk (acp-core 0.81.0) as the oracle:
+  "The ACP codec against the official java-sdk (acp-core 0.84.0) as the oracle:
   map -> SDK record -> AcpJsonMapper wire JSON -> record -> map round trips
   over malli-generated maps, the method table against AcpSchema/METHOD_*, the
   error table against the ACP code table, and mutants of the codec that the
   round trip must catch."
-  (:require [clojure.string :as str]
+  (:require [clojure.set :as set]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [clojure.test.check.clojure-test :refer [defspec]]
             [clojure.test.check.properties :as prop]
@@ -17,6 +18,7 @@
             [propolis.core.errors :as errors])
   (:import (com.agentclientprotocol.sdk.json AcpJsonMapper)
            (com.agentclientprotocol.sdk.spec AcpSchema AcpSchema$CancelNotification AcpSchema$InitializeRequest
+                                             AcpSchema$InitializeResponse
                                              AcpSchema$NewSessionRequest AcpSchema$NewSessionResponse
                                              AcpSchema$PromptRequest AcpSchema$PromptResponse
                                              AcpSchema$SessionNotification)
@@ -30,10 +32,13 @@
   (let [json (.writeValueAsString mapper (to-rec m))]
     (from-rec (.readValue mapper json cls))))
 
-;; acp-core 0.81.0 predates part of schema-v1.35.0: it has no record for the
+;; acp-core 0.84.0 lacks part of schema-v1.39.1: it has no record for the
 ;; update kinds plan_update .. session_message_chunk (they cross as
 ;; UnknownSessionUpdate, nested maps string-keyed), no member for the client
-;; capabilities session, subagents and plan, and no systemPrompt. The oracle
+;; capabilities session, subagents and plan, no systemPrompt or configOptions
+;; on a session setup request, no agent capability auth.status,
+;; sessionCapabilities.options, title or systemPrompt, and none of
+;; `methods-the-sdk-lacks`. The oracle
 ;; judges the subset it models; propolis.acp.v1.schema-test checks the rest
 ;; against the upstream schema itself.
 
@@ -51,7 +56,7 @@
   (mu/assoc schema/InitializeRequest [:clientCapabilities {:optional true}]
             (reduce mu/dissoc schema/ClientCapabilities [:session :subagents :plan])))
 
-(def SdkNewSessionRequest (mu/dissoc schema/NewSessionRequest :systemPrompt))
+(def SdkNewSessionRequest (reduce mu/dissoc schema/NewSessionRequest [:systemPrompt :configOptions]))
 
 (def shapes
   [["SessionNotification" SdkSessionNotification c/->session-notification c/session-notification->map AcpSchema$SessionNotification]
@@ -76,6 +81,24 @@
 (round-trip-spec prompt-response-round-trip 5)
 (round-trip-spec cancel-notification-round-trip 6)
 
+(deftest agent-capabilities-the-sdk-models
+  (let [trip #(:agentCapabilities
+               (wire-trip c/->initialize-response c/initialize-response->map AcpSchema$InitializeResponse
+                          {:protocolVersion 1 :agentCapabilities %}))
+        base {:loadSession true
+              :mcpCapabilities {:http false :sse false}
+              :promptCapabilities {:image false :audio false :embeddedContext false}}
+        modelled (assoc base
+                        :auth {:logout {}}
+                        :sessionCapabilities {:list {} :close {} :resume {} :delete {} :fork {} :additionalDirectories {}})]
+    (is (= modelled (trip modelled)))
+    (testing "the members acp-core 0.84.0 has no field for do not reach the wire"
+      (is (= modelled (trip (-> modelled
+                                (assoc-in [:auth :status] {})
+                                (update :sessionCapabilities assoc :options {} :title {} :systemPrompt {}))))))
+    (is (= base (trip (assoc base :auth {:status {}}))))
+    (is (not (contains? (trip base) :auth)))))
+
 ;; ---------------------------------------------------------------------------
 ;; Method table vs AcpSchema/METHOD_*
 
@@ -85,13 +108,21 @@
                         (Modifier/isStatic (.getModifiers f)))]
          (.get f nil))))
 
+(def methods-the-sdk-lacks
+  "Stable methods of schema-v1.39.1 with no METHOD_ constant in acp-core
+  0.84.0. Remove a name here when the SDK gains it."
+  #{"session/options" "session/set_title" "auth/status" "auth/status_update"})
+
 (deftest methods-match-the-sdk
-  (let [ours (set (map :method (vals methods/methods)))]
-    (is (= (sdk-method-constants) ours) "every SDK method constant, and nothing else")
+  (let [ours (set (map :method (vals methods/methods)))
+        sdk (sdk-method-constants)]
+    (is (= #{} (set/intersection sdk methods-the-sdk-lacks)) "the SDK still lacks every method named here")
+    (is (= (set/union sdk methods-the-sdk-lacks) ours)
+        "every SDK method constant, the named missing ones, and nothing else")
     (is (= (count ours) (count methods/methods)) "wire names are unique")
     (doseq [[k {:keys [method]}] methods/methods]
       (is (= k (methods/by-name method))))
-    (is (every? methods/notification? ["session/cancel" "session/update"]))
+    (is (every? methods/notification? ["session/cancel" "session/update" "auth/status_update"]))
     (is (not (methods/notification? "session/prompt")))))
 
 ;; ---------------------------------------------------------------------------

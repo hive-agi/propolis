@@ -17,14 +17,22 @@
    :extendedAgentCard (satisfies? a2a/IA2AExtendedCard impl)})
 
 (defn acp-agent-capabilities
-  "impl -> the port-derived part of ACP v1 InitializeResponse.agentCapabilities."
+  "impl -> the port-derived part of ACP v1 InitializeResponse.agentCapabilities:
+  - IAcpSessionRestore -> :loadSession true, :sessionCapabilities {:resume {}}
+  - IAcpSessionCatalog -> :sessionCapabilities {:list {} :delete {} :close {}}
+  - IAcpSessionOptions -> :sessionCapabilities {:options {}}
+  - IAcpSessionTitler  -> :sessionCapabilities {:title {}}
+  - IAcpAuthStatus     -> :auth {:status {}}, :auth absent without the port"
   [impl]
   (let [catalog? (satisfies? acp/IAcpSessionCatalog impl)
         restore? (satisfies? acp/IAcpSessionRestore impl)]
-    {:loadSession restore?
-     :sessionCapabilities (cond-> {}
-                            catalog? (assoc :list {} :delete {} :close {})
-                            restore? (assoc :resume {}))}))
+    (cond-> {:loadSession restore?
+             :sessionCapabilities (cond-> {}
+                                    catalog? (assoc :list {} :delete {} :close {})
+                                    restore? (assoc :resume {})
+                                    (satisfies? acp/IAcpSessionOptions impl) (assoc :options {})
+                                    (satisfies? acp/IAcpSessionTitler impl) (assoc :title {}))}
+      (satisfies? acp/IAcpAuthStatus impl) (assoc :auth {:status {}}))))
 
 (defn a2a-honest?
   "True when no flag in `caps` is claimed without its port."

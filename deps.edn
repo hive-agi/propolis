@@ -22,14 +22,14 @@
           :ns-default hive-build.api}
 
   ;; JVM-only SDK layer: propolis.a2a.sdk.* over a2a-java 1.5.1.Final and
-  ;; propolis.acp.sdk.* over the official ACP java-sdk (acp-core 0.81.0).
+  ;; propolis.acp.sdk.* over the official ACP java-sdk (acp-core 0.84.0).
   ;; A consumer of the cljc core never sees these jars unless it opts in.
   :sdk {:extra-paths ["src-sdk"]
         :extra-deps  {org.a2aproject.sdk/a2a-java-sdk-spec              {:mvn/version "1.5.1.Final"}
                       org.a2aproject.sdk/a2a-java-sdk-server-common     {:mvn/version "1.5.1.Final"}
                       org.a2aproject.sdk/a2a-java-sdk-transport-jsonrpc {:mvn/version "1.5.1.Final"}
-                      com.agentclientprotocol/acp-core                  {:mvn/version "0.81.0"}
-                      com.agentclientprotocol/acp-json-jackson2         {:mvn/version "0.81.0"}}}
+                      com.agentclientprotocol/acp-core                  {:mvn/version "0.84.0"}
+                      com.agentclientprotocol/acp-json-jackson2         {:mvn/version "0.84.0"}}}
 
   ;; clojure -M:sdk:sdk-test:test -> core tests plus the SDK codec/adapter tests
   :sdk-test {:extra-paths ["test-sdk" "examples-sdk"]

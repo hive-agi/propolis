@@ -1,14 +1,16 @@
 (ns propolis.acp.sdk.client-frames-test
   "The client-side ACP frames of propolis.acp.v1.schema against the official
-  java-sdk records (acp-core 0.81.0) as a second oracle: map -> record
+  java-sdk records (acp-core 0.84.0) as a second oracle: map -> record
   (AcpJsonMapper convertValue) -> map, over malli-generated maps. This is
   the codec's generic path (record->map / map->record) for every method with
   no hand codec.
 
-  Where acp-core 0.81.0 lags the upstream schema (release schema-v1.35.0)
-  the generator is narrowed, and says so: systemPrompt is not a member of its
-  session-setup records. The generic path keywordizes every key, so a
-  payload's string keys come back as keywords: compared after <-wire."
+  Where acp-core 0.84.0 lags the upstream schema (release schema-v1.39.1)
+  the generator is narrowed, and says so: systemPrompt and configOptions are
+  not members of its session-setup requests, and session/options,
+  session/set_title, auth/status and auth/status_update have no records. The
+  generic path keywordizes every key, so a payload's string keys come back as
+  keywords: compared after <-wire."
   (:require [clojure.test :refer [deftest is]]
             [clojure.test.check.clojure-test :refer [defspec]]
             [clojure.test.check.properties :as prop]
@@ -23,10 +25,11 @@
 
 (defn- record-class ^Class [n] (Class/forName (str "com.agentclientprotocol.sdk.spec.AcpSchema$" n)))
 
-(defn- without-system-prompt
-  "acp-core 0.81.0 has no systemPrompt member on session setup records."
+(defn- sdk-setup
+  "The members of a session setup request acp-core 0.84.0 models: no
+  systemPrompt and no configOptions."
   [schema]
-  (mu/dissoc schema :systemPrompt))
+  (reduce mu/dissoc schema [:systemPrompt :configOptions]))
 
 (def frames
   "[SDK record name, propolis schema]. KillTerminalCommand* is the SDK's name
@@ -39,8 +42,8 @@
    ["WaitForTerminalExitRequest" s/WaitForTerminalExitRequest] ["WaitForTerminalExitResponse" s/WaitForTerminalExitResponse]
    ["KillTerminalCommandRequest" s/KillTerminalRequest] ["KillTerminalCommandResponse" s/KillTerminalResponse]
    ["ReleaseTerminalRequest" s/ReleaseTerminalRequest] ["ReleaseTerminalResponse" s/ReleaseTerminalResponse]
-   ["LoadSessionRequest" (without-system-prompt s/LoadSessionRequest)] ["LoadSessionResponse" s/LoadSessionResponse]
-   ["ResumeSessionRequest" (without-system-prompt s/ResumeSessionRequest)] ["ResumeSessionResponse" s/ResumeSessionResponse]
+   ["LoadSessionRequest" (sdk-setup s/LoadSessionRequest)] ["LoadSessionResponse" s/LoadSessionResponse]
+   ["ResumeSessionRequest" (sdk-setup s/ResumeSessionRequest)] ["ResumeSessionResponse" s/ResumeSessionResponse]
    ["ListSessionsRequest" s/ListSessionsRequest] ["ListSessionsResponse" s/ListSessionsResponse]
    ["CloseSessionRequest" s/CloseSessionRequest] ["CloseSessionResponse" s/CloseSessionResponse]
    ["DeleteSessionRequest" s/DeleteSessionRequest] ["DeleteSessionResponse" s/DeleteSessionResponse]

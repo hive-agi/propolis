@@ -110,6 +110,25 @@
   (let [[r] (rpc! 5 "session/load" {:sessionId "s-1" :cwd "/tmp" :mcpServers []})]
     (is (= -32601 (get-in r [:error :code])) "no IAcpSessionRestore -> no handler registered")))
 
+(deftest methods-the-sdk-cannot-route-are-not-advertised
+  (let [impl (reify
+               ports/IAcpSessionOptions (session-options [_ _] {})
+               ports/IAcpSessionTitler (set-title [_ {:keys [title]}] {:title title})
+               ports/IAcpAuthStatus (auth-status [_ _] {:state "not_required"})
+               ports/IAcpAuthenticator (authenticate [_ _] {}) (logout [_ _] {}))]
+    (is (= {:loadSession false} (agent/agent-capabilities impl nil)))
+    (is (= {:loadSession false :auth {:logout {}}}
+           (agent/agent-capabilities impl {:auth {:logout {} :status {}}}))
+        "logout has a handler, auth/status has none")
+    (is (= {:loadSession false} (agent/agent-capabilities (reify ports/IAcpSessions (new-session [_ _] {}))
+                                                          {:auth {:logout {}}}))
+        "logout without IAcpAuthenticator is not claimed"))
+  (init!)
+  (doseq [[id method params] [[11 "session/options" {:cwd "/tmp"}]
+                              [12 "session/set_title" {:sessionId "s-1" :title "t"}]
+                              [13 "auth/status" {}]]]
+    (is (= -32601 (get-in (first (rpc! id method params)) [:error :code])) method)))
+
 (deftest cancel-answers-cancelled
   (init!)
   (rpc! 2 "session/new" {:cwd "/tmp" :mcpServers []})
