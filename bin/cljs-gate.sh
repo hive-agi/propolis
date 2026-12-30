@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # ClojureScript gate, on Node.
 #   1. Compiles and runs test-portable/propolis/portable_gate.cljc.
-#   2. Compiles and loads every .cljc namespace under src, so a JVM-only call
-#      in one of them goes red here. conformance/catalog is Clojure-only by its
-#      own docstring.
+#   2. Compiles and loads every .cljc namespace under src, so an unknown var or
+#      class, such as Integer/parseInt, goes red here. The compiler does not
+#      warn about a JVM-only method (.codePointCount) or arithmetic on a
+#      character: only a check in portable_gate that calls the function finds
+#      those. conformance/catalog is Clojure-only by its own docstring.
 # A compiler warning fails the gate. Run it from the repository root.
 set -uo pipefail
 
@@ -25,7 +27,8 @@ mkdir -p "$out/gen/propolis"
 count=$(grep -c '^   \[' "$out/gen/propolis/every_namespace.cljs")
 [ "$count" -gt 0 ] || { echo "no .cljc namespace found under src"; exit 1; }
 
-cp=$(clojure -Sdeps "{:deps {$cljs}}" -Spath) || exit 1
+cp=$(clojure -Sdeps "{:deps {$cljs}}" -Spath) \
+  || { echo "no class path"; echo "cljs-gate: FAILED"; exit 1; }
 cp="$cp:test-portable:$out/gen"
 
 compile() { # name, main namespace
@@ -47,6 +50,7 @@ if compile portable-gate propolis.portable-gate; then
   node "$out/portable-gate/main.js" > "$out/run.txt" 2>&1 || rc=1
   cat "$out/run.txt"
   grep -qE '^Ran [1-9][0-9]* tests' "$out/run.txt" || { echo "no test ran"; rc=1; }
+  grep -qx '0 failures, 0 errors.' "$out/run.txt" || { echo "a test failed"; rc=1; }
 else rc=1; fi
 
 if compile every-namespace propolis.every-namespace; then

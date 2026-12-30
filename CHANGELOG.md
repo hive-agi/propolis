@@ -2,8 +2,8 @@
 
 ## 0.1.9
 
-No published name is removed. Three published answers change on purpose; they
-are listed first.
+No published name is removed. Some published answers change on purpose; they are
+listed first.
 
 ### Changed answers
 
@@ -14,10 +14,23 @@ are listed first.
 - `propolis.acp.sdk.agent/agent-capabilities` and `initialize-response` drop a
   claimed `auth.logout` when the implementation has no `IAcpAuthenticator`, and
   always drop `auth.status`, which acp-core 0.84.0 cannot route.
-- `propolis.acp.sdk.client/new-session!` answers -32602 when `:configOptions`
-  is not valid (null, or an entry without a value). Before, the key was
-  dropped and the request was sent. A valid `:configOptions` is still not sent:
-  acp-core 0.84.0 has no field for it.
+- `propolis.acp.sdk.client/new-session!`, `load-session!` and `resume-session!`
+  answer -32602 when `:configOptions` is not valid: null, an entry without a
+  value, or a boolean value without type "boolean". Before, the key was dropped
+  and the request was sent. A valid `:configOptions` is still not sent: acp-core
+  0.84.0 has no field for it.
+- Schemas of `propolis.acp.v1.schema` check members that 0.1.8 let through
+  unread. `NewSessionRequest`, `LoadSessionRequest` and `ResumeSessionRequest`
+  check `:configOptions`. `AgentCapabilities`, `SessionCapabilities` and
+  `InitializeResponse` check `:auth` and the session capabilities
+  `:additionalDirectories`, `:systemPrompt`, `:options`, `:title` and `:_meta`.
+  What the upstream schema allows is still valid, null members included.
+- `propolis.acp.sdk.codec` carries the agent capabilities `auth` and
+  `sessionCapabilities.additionalDirectories` in both directions; 0.1.8 dropped
+  them. So `client/initialize!` can return members it did not return before.
+- `propolis.skills.frontmatter/parse-yaml` refuses a hex or octal integer out of
+  range with the message "integer out of range" and `{:line n}`. Before, it
+  threw a NumberFormatException.
 
 ### Added
 
@@ -30,6 +43,11 @@ are listed first.
   `protocol-header-problem` and `error-status`.
 - `propolis.mcp.results/list-resources-result`,
   `propolis.mcp.schema/PaginatedRequestParams` and `annotation->hint`.
+- The contracts `:paginated-request-params`, `:read-resource-request-params` and
+  `:request-meta`, the key `:protocol-version-header` in the revisions, and
+  `:http 400` on the errors -32021 and -32022.
+- Hex and octal integers and `\u` escapes in skill frontmatter work on
+  ClojureScript. Every portable namespace is compiled and loaded there in CI.
 - Conformance catalogue: acp-tck 0.6.0 and MCP conformance kit 0.2.0.
 
 ### Sources

@@ -106,7 +106,13 @@
 (deftest skill-frontmatter-numbers-and-escapes
   (is (= {"a" 16 "b" 8 "c" -7 "d" 1.5 "e" "\u00e9"}
          (fm/parse-yaml "a: 0x10\nb: 0o10\nc: -7\nd: 1.5\ne: \"\\u00e9\"")))
-  (doseq [text ["99999999999999999999" "0xffffffffffffffffffff" "0o7777777777777777777777777"]]
+  ;; 2^53 - 1 is the last integer ClojureScript holds exactly.
+  (is (= {"a" 9007199254740991 "b" 9007199254740991}
+         (fm/parse-yaml "a: 0x1fffffffffffff\nb: 0o377777777777777777")))
+  (doseq [text (into ["99999999999999999999" "0xffffffffffffffffffff"
+                      "0o7777777777777777777777777" "\"\\ud800\"" "\"\\udfff\""]
+                     #?(:cljs ["9007199254740992" "0x20000000000000" "0o400000000000000000"]
+                        :clj []))]
     (let [e (try (fm/parse-yaml (str "a: " text))
                  nil
                  (catch #?(:clj Exception :cljs :default) e e))]
