@@ -106,13 +106,21 @@
                 y (cons (dissoc x k) (map #(assoc x k %) (concat pool consts)))]
             y))))
 
-(def samples #?(:bb 3 :clj 12 :cljs 4))
+(def samples "Generated values per variant of a type." #?(:bb 2 :clj 8 :cljs 2))
+
+(defn- variants
+  "Every branch of a union, at any depth; a schema without branches is its own."
+  [schema]
+  (case (when (vector? schema) (first schema))
+    :multi (mapcat (comp variants second) (drop 2 schema))
+    :or (mapcat variants (rest schema))
+    [schema]))
 
 (defn- disagreements
   "Values on which `schema` and the upstream type differ."
   [type-name schema]
   (let [ours (m/validator schema)
-        generated (mg/sample schema {:size samples :seed 20261222})]
+        generated (mapcat #(mg/sample % {:size samples :seed 20261222}) (variants schema))]
     (concat (remove #(accepts? (defs type-name) (wire %)) generated)
             (for [x (concat pool (mapcat #(neighbours type-name %) (distinct generated)))
                   :when (not= (ours x) (accepts? (defs type-name) (wire x)))]
