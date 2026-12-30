@@ -97,6 +97,10 @@
                                 (assoc-in [:auth :status] {})
                                 (update :sessionCapabilities assoc :options {} :title {} :systemPrompt {}))))))
     (is (= base (trip (assoc base :auth {:status {}}))))
+    (testing "null means not supported, so it is not advertised"
+      (is (= (assoc base :sessionCapabilities {:list {}})
+             (trip (assoc base :sessionCapabilities {:list {} :additionalDirectories nil}))))
+      (is (= base (trip (assoc base :auth {:logout nil :_meta nil})))))
     (is (not (contains? (trip base) :auth)))))
 
 ;; ---------------------------------------------------------------------------

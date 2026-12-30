@@ -10,7 +10,8 @@
   Closed vocabularies are data (session-update-kinds, content-block-types,
   tool-kinds, ...), so a dispatcher or a generator never retypes them. Where
   upstream types an enum as open (`anyOf` the named values plus any string:
-  notice severity, compaction status, system prompt mode, subagent state),
+  notice severity, compaction status, system prompt mode, subagent state,
+  auth state, config option category),
   the schema accepts any string and the named values are what a generator
   picks. JSON payloads with no fixed shape (_meta, rawInput, rawOutput) are
   string-keyed maps of JSON values. No SDK, no I/O.
@@ -339,34 +340,39 @@
    [:clientInfo {:optional true} Implementation]
    meta-entry])
 
-(def SessionOptionsCapabilities "Presence advertises session/options." Present)
+(def ^:private nullable-meta [:_meta {:optional true} [:maybe Meta]])
+(def ^:private capability [:map nullable-meta])
 
-(def SessionTitleCapabilities "Presence advertises session/set_title." Present)
+(def SessionOptionsCapabilities "An object advertises session/options." capability)
 
-(def AuthStatusCapabilities "Presence advertises auth/status." Present)
+(def SessionTitleCapabilities "An object advertises session/set_title." capability)
+
+(def AuthStatusCapabilities "An object advertises auth/status." capability)
 
 (def AgentAuthCapabilities
   "AgentCapabilities.auth: status advertises auth/status, logout advertises
-  logout."
+  logout. A null member means the same as an absent one: not supported."
   [:map
-   [:status {:optional true} AuthStatusCapabilities]
-   [:logout {:optional true} Present]
-   meta-entry])
+   [:status {:optional true} [:maybe AuthStatusCapabilities]]
+   [:logout {:optional true} [:maybe capability]]
+   nullable-meta])
 
 (def SessionCapabilities
-  "Each present member is an object: presence advertises it. fork is unstable
-  upstream. An agent that advertises options serves session/options and
-  accepts configOptions on every session setup method it supports."
+  "A member that is an object advertises it; for additionalDirectories,
+  systemPrompt, options and title null means the same as absent: not
+  supported. fork is unstable upstream. An agent that advertises options
+  serves session/options and accepts configOptions on every session setup
+  method it supports."
   (let [present [:map {:closed true}]]
     [:map
      [:list {:optional true} present] [:close {:optional true} present]
      [:resume {:optional true} present] [:delete {:optional true} present]
      [:fork {:optional true} present]
-     [:additionalDirectories {:optional true} Present]
-     [:systemPrompt {:optional true} Present]
-     [:options {:optional true} SessionOptionsCapabilities]
-     [:title {:optional true} SessionTitleCapabilities]
-     meta-entry]))
+     [:additionalDirectories {:optional true} [:maybe capability]]
+     [:systemPrompt {:optional true} [:maybe capability]]
+     [:options {:optional true} [:maybe SessionOptionsCapabilities]]
+     [:title {:optional true} [:maybe SessionTitleCapabilities]]
+     nullable-meta]))
 
 (def AgentCapabilities
   [:map
@@ -377,7 +383,7 @@
    [:mcpCapabilities {:optional true}
     [:map [:http {:optional true} :boolean] [:sse {:optional true} :boolean]]]
    [:sessionCapabilities {:optional true} SessionCapabilities]
-   [:auth {:optional true} AgentAuthCapabilities]
+   [:auth {:optional true} [:maybe AgentAuthCapabilities]]
    meta-entry])
 
 (def AuthMethod

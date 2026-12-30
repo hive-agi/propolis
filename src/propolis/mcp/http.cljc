@@ -2,9 +2,15 @@
   "Streamable HTTP transport rules as data and pure checks. No I/O: a
   consumer reads the request headers with its own HTTP stack (header names
   are case-insensitive, so they are given here lower-cased) and asks these
-  functions what the revision requires. Which revision defines the
-  MCP-Protocol-Version header, and whether a request may omit it, is the
-  :protocol-version-header entry of propolis.mcp.revisions/revisions."
+  functions what the revision requires of the MCP-Protocol-Version header.
+  Which revision defines that header, and whether a server accepts a request
+  without it, is the :protocol-version-header entry of
+  propolis.mcp.revisions/revisions.
+
+  Not covered: 2026-07-28 also requires Mcp-Method on every request and
+  Mcp-Name on tools/call, resources/read and prompts/get, and a server must
+  answer a missing or different value with -32020. The consumer checks those
+  two itself."
   (:require [propolis.core.errors :as errors]
             [propolis.mcp.revisions :as rev]
             [propolis.mcp.schema :as schema]))
@@ -34,8 +40,11 @@
   on 2026-07-28.
   - No header defined (2024-11-05, 2025-03-26), or a revision the table does
     not know: always nil.
-  - Header optional (2025-06-18, 2025-11-25): nil when absent; a value other
-    than `revision` is :jsonrpc/invalid-request (answered with HTTP 400).
+  - Header optional for the server (2025-06-18, 2025-11-25): nil when absent,
+    although a client must send it after initialize; a value other than
+    `revision` is :jsonrpc/invalid-request (answered with HTTP 400). This is
+    stricter than the text, which asks for 400 only when the value is invalid
+    or unsupported: another version the server supports is refused here too.
   - Header required (2026-07-28): absent, or a value other than `revision`,
     is :mcp/header-mismatch (-32020, HTTP 400)."
   [revision header-value]
@@ -52,21 +61,27 @@
 (defn error-status
   "(revision, request, error) -> the HTTP status Streamable HTTP requires for
   answering `request` (the decoded JSON-RPC request, keyword keys) with
-  `error` (an error value or a JSON-RPC error object), or nil when the
-  revision names none and the server chooses.
+  `error` (an error value or a JSON-RPC error object), or nil when no text
+  names one and the server chooses.
 
-  2026-07-28:
+  revision is the one the server answers in, not the one the request names:
+  a request can name a version the server does not have, or none.
+
+  Whatever the revision:
+  - 400 for -32020, -32021 and -32022, which only 2026-07-28 defines;
+  - 400 for a problem protocol-header-problem returned, known by its :data
+    :header.
+  2026-07-28 only:
   - 404 for -32601, a method the server does not implement;
-  - 400 for -32020, -32021 and -32022;
   - 400 for -32602 when `request` lacks a required params._meta field
-    (protocolVersion or clientCapabilities); nil for any other -32602.
-  Every other revision: nil."
+    (protocolVersion or clientCapabilities); nil for any other -32602."
   [revision request error]
-  (when (= "2026-07-28" revision)
-    (let [code (:code error)
-          request-meta (get-in request [:params :_meta])
-          required (map schema/meta-keys [:protocol-version :client-capabilities])]
-      (condp = code
-        (errors/code-of :jsonrpc/method-not-found) 404
-        (errors/code-of :jsonrpc/invalid-params) (when (some #(nil? (get request-meta %)) required) 400)
-        (get-in errors/mcp-errors [(errors/kind-of :mcp code) :http])))))
+  (let [code (:code error)
+        modern? (= "2026-07-28" revision)
+        request-meta (get-in request [:params :_meta])
+        required (map schema/meta-keys [:protocol-version :client-capabilities])]
+    (condp = code
+      (errors/code-of :jsonrpc/method-not-found) (when modern? 404)
+      (errors/code-of :jsonrpc/invalid-params) (when (and modern? (some #(nil? (get request-meta %)) required)) 400)
+      (errors/code-of :jsonrpc/invalid-request) (when (= protocol-version-header (:header (:data error))) 400)
+      (get-in errors/mcp-errors [(errors/kind-of :mcp code) :http]))))

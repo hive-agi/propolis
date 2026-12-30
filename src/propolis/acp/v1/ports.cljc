@@ -79,8 +79,9 @@
   (set-title [this req]
     "req: {:sessionId :title}. Store the title and return {:title stored},
     which may be a normalized form of the one sent. An unknown session is
-    :acp/resource-not-found with data.sessionId; a title the agent refuses
-    is :jsonrpc/invalid-params."))
+    :acp/resource-not-found with data.sessionId: assoc :data {:sessionId ..}
+    on the error value, because the :data option of errors/error makes a
+    vector. A title the agent refuses is :jsonrpc/invalid-params."))
 
 (defprotocol IAcpAuthStatus
   "auth/status (agentCapabilities.auth.status)."

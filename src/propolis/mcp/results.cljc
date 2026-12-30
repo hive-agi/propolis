@@ -23,8 +23,9 @@
                value that is not a map is carried as {:result v}; on
                2026-07-28 any JSON value is kept as is; before 2025-06-18 it
                is omitted (the field does not exist).
-  :error?      true for a tool that ran and failed (isError true). The
-               tool's outputSchema does not apply to such a result.
+  :error?      true for a tool that ran and failed (isError true). That the
+               tool's outputSchema does not apply to such a result is said
+               by the draft specification only, by no released revision.
   :meta        the result's _meta."
   ([revision content] (call-tool-result revision content {}))
   ([revision content {:keys [structured error? meta]}]

@@ -232,12 +232,11 @@
 
 (deftest error-status-is-the-status-the-transport-requires
   (doseq [[label [v request e]] status-cases]
-    (is (= (when (= "2026-07-28" v)
-             (case (:code e)
-               -32601 404
-               (-32020 -32021 -32022) 400
-               -32602 (when-not (= (q/list-tools-request 1 v) request) 400)
-               nil))
+    (is (= (case (:code e)
+             (-32020 -32021 -32022) 400
+             -32601 (when (= "2026-07-28" v) 404)
+             -32602 (when (and (= "2026-07-28" v) (not= (q/list-tools-request 1 v) request)) 400)
+             nil)
            (http/error-status v request e))
         label))
   (testing "-32602 for another reason has no status of its own"
@@ -247,6 +246,30 @@
     (is (nil? (http/error-status "2026-07-28" (q/list-tools-request 1 "2026-07-28" {:capabilities {}})
                                  (errors/error :jsonrpc/invalid-params)))))
   (is (nil? (http/error-status "1900-01-01" {} (errors/error :jsonrpc/method-not-found)))))
+
+(deftest error-status-of-a-version-the-server-does-not-have
+  (doseq [named ["2027-01-01" "2025-11-25"]
+          :let [request (assoc-in (q/list-tools-request 1 "2026-07-28")
+                                  [:params :_meta :io.modelcontextprotocol/protocolVersion] named)
+                e (rev/negotiate ["2026-07-28"] :meta named)]
+          answered-in ["2026-07-28" named nil]]
+    (is (= -32022 (:code e)) named)
+    (is (= 400 (http/error-status answered-in request e)) [named answered-in]))
+  (testing "a request that names no version is judged in the revision the server answers in"
+    (is (= 400 (http/error-status "2026-07-28" {:jsonrpc "2.0" :id 1 :method "tools/list"}
+                                  (errors/error :jsonrpc/invalid-params))))))
+
+(deftest error-status-of-a-header-problem
+  (doseq [v rev/ordered h [nil "garbage" "1900-01-01"]
+          :let [e (http/protocol-header-problem v h)] :when e]
+    (is (= 400 (http/error-status v {} e)) [v h])
+    (is (= 400 (http/error-status v {} (:error (errors/->jsonrpc 1 e)))) [v h "as a JSON-RPC error object"]))
+  (testing "another -32600 has no status of its own"
+    (doseq [v rev/ordered
+            e [(errors/error :jsonrpc/invalid-request)
+               (assoc (errors/error :jsonrpc/invalid-request) :data {:header "accept"})
+               (assoc (errors/error :jsonrpc/invalid-request) :data "mcp-protocol-version")]]
+      (is (nil? (http/error-status v {} e)) [v e]))))
 
 ;; ---------------------------------------------------------------------------
 ;; Pagination and what 2026-07-28 removed

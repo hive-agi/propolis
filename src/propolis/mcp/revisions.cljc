@@ -29,8 +29,9 @@
   `unknown`; :resource-not-found is the code for an unknown resource uri;
   :protocol-version-header is how that revision's HTTP transport treats the
   MCP-Protocol-Version request header: nil when it defines no such header,
-  :optional when a request may omit it, :required when every request must
-  carry it."
+  :optional when a server accepts a request without it, :required when a
+  server must refuse one. This is the server's view: a client must send the
+  header on every request after initialize on an :optional revision too."
   (let [base #{:initialize :ping :logging :sampling :roots :resource-subscribe
                :prompts :resources :tools :resource-templates :completion}
         r0325 (into base #{:tool-annotations :audio :completions-capability :jsonrpc-batch})

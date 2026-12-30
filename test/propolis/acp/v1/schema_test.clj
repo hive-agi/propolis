@@ -160,6 +160,22 @@
   (is (= [#{} #{"fork"} #{} #{}]
          (shape-diff (upstream "SessionCapabilities") s/SessionCapabilities #{}))))
 
+(deftest a-null-capability-is-an-absent-one
+  (testing "upstream types these members as object or null; both null and absent mean not supported"
+    (doseq [[schema path] (concat
+                           (for [k [:status :logout :_meta]] [s/AgentAuthCapabilities [:auth k]])
+                           (for [k [:additionalDirectories :systemPrompt :options :title :_meta]]
+                             [s/SessionCapabilities [:sessionCapabilities k]]))
+            v (if (= :_meta (peek path)) [nil] [nil {} {:_meta nil} {:_meta {"k" 1}}])
+            :let [caps (assoc-in {} path v)]]
+      (is (m/validate schema (get caps (first path))) caps)
+      (is (m/validate s/AgentCapabilities caps) caps)
+      (is (m/validate s/InitializeResponse {:protocolVersion 1 :authMethods [] :agentCapabilities caps}) caps))
+    (is (m/validate s/InitializeResponse {:protocolVersion 1 :authMethods [] :agentCapabilities {:auth nil}})))
+  (testing "a member of another type is still refused"
+    (is (not (m/validate s/AgentAuthCapabilities {:logout true})))
+    (is (not (m/validate s/SessionCapabilities {:options "yes"})))))
+
 (deftest initial-config-options
   (doseq [ok [{:configId "model" :value "model-2"}
               {:configId "model" :type "x_future" :value "model-2"}

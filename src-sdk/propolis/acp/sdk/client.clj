@@ -239,16 +239,24 @@
       (sink (c/session-notification->map notif))
       (Mono/empty))))
 
+(defn- readable-accounts
+  "The accounts of an auth status as upstream reads them: nil when the value is
+  no array, an entry without a label skipped, a malformed member of an entry
+  dropped."
+  [accounts]
+  (when (sequential? accounts)
+    (let [readable? (fn [[k v]] (m/validate schema/AuthAccount (assoc {:label ""} k v)))]
+      (into [] (comp (filter map?) (map #(into {} (filter readable?) %)) (filter :label)) accounts))))
+
 (defn- auth-status-handler
   "The handler of auth/status_update, which the SDK has no record for: the raw
-  params become a wire map (null members absent) and go to `sink` on the
-  delivering thread, in order with the session updates."
+  params become a wire map (null members absent, accounts as
+  readable-accounts gives them) and go to `sink` on the delivering thread, in
+  order with the session updates."
   [mapper sink]
   (reify AcpClientSession$NotificationHandler
     (handle [_ params]
-      (let [status (present (or (c/record->map mapper params) {}))]
-        (sink (cond-> status
-                (:accounts status) (update :accounts #(mapv present %)))))
+      (sink (present (update (or (c/record->map mapper params) {}) :accounts readable-accounts)))
       (Mono/empty))))
 
 (defn channel-sink

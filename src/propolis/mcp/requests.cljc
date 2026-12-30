@@ -3,7 +3,9 @@
   client sends, shaped for one revision. On a legacy revision params are
   plain. On 2026-07-28 every request carries params._meta
   io.modelcontextprotocol/protocolVersion (the revision) and
-  io.modelcontextprotocol/clientCapabilities (schema/RequestMeta).
+  io.modelcontextprotocol/clientCapabilities (schema/RequestMeta). A
+  revision the table does not know, nil included, gives the legacy shape;
+  initialize-request gives nil for it.
 
   Each request validates against propolis.core.jsonrpc/Request; its params
   validate against (propolis.mcp.schema/schema-for contract revision) for
