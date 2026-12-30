@@ -135,6 +135,15 @@
     (is (= {:jsonrpc "2.0" :id 1 :method "tools/call" :params {:name "t"}} (q/call-tool-request 1 v "t" nil {:client-info client-info})) v)
     (is (= {:progressToken "p"} (get-in (q/read-resource-request 1 v "u" {:meta {:progressToken "p"}}) [:params :_meta])) v)))
 
+(deftest retry-fields-are-sent-on-a-modern-revision-only
+  (let [retry {:input-responses {:r1 {:action "accept"}} :request-state "s1"}
+        wire {:inputResponses {:r1 {:action "accept"}} :requestState "s1"}]
+    (doseq [v rev/ordered
+            req [(q/call-tool-request 1 v "t" {} retry) (q/read-resource-request 1 v "u" retry)]]
+      (is (= (if (= :modern (rev/era v)) wire {})
+             (select-keys (:params req) [:inputResponses :requestState]))
+          [v (:method req)]))))
+
 (deftrifecta call-tool-request q/call-tool-request
   {:golden-path "test/golden/mcp/requests.edn" :apply? true
    :cases (into (sorted-map)

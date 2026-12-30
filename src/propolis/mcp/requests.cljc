@@ -33,10 +33,10 @@
   (let [m (request-meta revision opts)]
     (cond-> params (seq m) (assoc :_meta m))))
 
-(defn- retry-fields [params {:keys [input-responses request-state]}]
+(defn- retry-fields [params revision {:keys [input-responses request-state]}]
   (cond-> params
-    input-responses (assoc :inputResponses input-responses)
-    request-state (assoc :requestState request-state)))
+    (and input-responses (modern? revision)) (assoc :inputResponses input-responses)
+    (and request-state (modern? revision)) (assoc :requestState request-state)))
 
 (defn- request [id kw params]
   (if (seq params)
@@ -73,14 +73,15 @@
 
 (defn call-tool-request
   "(id, revision, name, args, opts) -> tools/call of tool `name`. args is
-  the arguments object, omitted when nil. opts, beyond the common ones:
+  the arguments object, omitted when nil. opts, beyond the common ones, both
+  omitted on a legacy revision, which has no such fields:
   :input-responses  answers to an InputRequiredResult's inputRequests (2026-07-28).
   :request-state    the requestState that result carried (2026-07-28)."
   ([id revision name args] (call-tool-request id revision name args {}))
   ([id revision name args opts]
    (request id :tools/call
             (-> (cond-> {:name name} (some? args) (assoc :arguments args))
-                (retry-fields opts)
+                (retry-fields revision opts)
                 (with-request-meta revision opts)))))
 
 (defn read-resource-request
@@ -89,4 +90,4 @@
   ([id revision uri] (read-resource-request id revision uri {}))
   ([id revision uri opts]
    (request id :resources/read
-            (-> {:uri uri} (retry-fields opts) (with-request-meta revision opts)))))
+            (-> {:uri uri} (retry-fields revision opts) (with-request-meta revision opts)))))

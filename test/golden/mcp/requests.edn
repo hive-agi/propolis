@@ -14,11 +14,7 @@
  {:jsonrpc "2.0",
   :id 7,
   :method "tools/call",
-  :params
-  {:name "t",
-   :arguments {:a 1},
-   :inputResponses {:r1 {:action "accept"}},
-   :requestState "s1"}},
+  :params {:name "t", :arguments {:a 1}}},
  "2025-03-26 args"
  {:jsonrpc "2.0",
   :id 7,
@@ -35,11 +31,7 @@
  {:jsonrpc "2.0",
   :id 7,
   :method "tools/call",
-  :params
-  {:name "t",
-   :arguments {:a 1},
-   :inputResponses {:r1 {:action "accept"}},
-   :requestState "s1"}},
+  :params {:name "t", :arguments {:a 1}}},
  "2025-06-18 args"
  {:jsonrpc "2.0",
   :id 7,
@@ -56,11 +48,7 @@
  {:jsonrpc "2.0",
   :id 7,
   :method "tools/call",
-  :params
-  {:name "t",
-   :arguments {:a 1},
-   :inputResponses {:r1 {:action "accept"}},
-   :requestState "s1"}},
+  :params {:name "t", :arguments {:a 1}}},
  "2025-11-25 args"
  {:jsonrpc "2.0",
   :id 7,
@@ -77,11 +65,7 @@
  {:jsonrpc "2.0",
   :id 7,
   :method "tools/call",
-  :params
-  {:name "t",
-   :arguments {:a 1},
-   :inputResponses {:r1 {:action "accept"}},
-   :requestState "s1"}},
+  :params {:name "t", :arguments {:a 1}}},
  "2026-07-28 args"
  {:jsonrpc "2.0",
   :id 7,
