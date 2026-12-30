@@ -3,7 +3,8 @@
   values as propolis.acp.v1.*; a version that is not registered is refused by
   every function; the agreement of initialize. versions_unloaded.cljc holds
   what a process without the version-2 namespace sees."
-  (:require #?(:clj [clojure.java.shell :as shell])
+  (:require #?(:clj [clojure.java.io :as io])
+            #?(:clj [clojure.java.shell :as shell])
             [clojure.test :refer [deftest is testing]]
             [propolis.acp.draft.v2]
             [propolis.acp.v1.methods :as v1-methods]
@@ -11,7 +12,8 @@
             [propolis.acp.v1.schema :as v1]
             [propolis.acp.versions :as versions]
             [propolis.capability :as capability]
-            [propolis.core.errors :as errors]))
+            [propolis.core.errors :as errors])
+  #?(:clj (:import (java.io PushbackReader))))
 
 (def agent-impls
   [{} nil
@@ -79,8 +81,7 @@
                           "method-schema" (versions/method-schema version "initialize")
                           "type-schema" (versions/type-schema version "ContentBlock")
                           "agent-capabilities" (versions/agent-capabilities version {})
-                          "client-capabilities" (versions/client-capabilities version {})
-                          "negotiate" (versions/negotiate [1 version] 1)}]
+                          "client-capabilities" (versions/client-capabilities version {})}]
     (is (errors/error? answer) (str label " " (pr-str version)))
     (is (= {:requested version :supported [1 2]} (:data answer)) (str label " " (pr-str version)))
     (is (= -32022 (:code answer)))))
@@ -104,10 +105,47 @@
     (is (= {:requested 0 :supported [1 2]} (:data (versions/negotiate [2 1] 0))))
     (is (= {:requested 2 :supported []} (:data (versions/negotiate [] 2))))))
 
+(deftest a-supported-version-that-is-not-loaded
+  (testing "a requested version that is loaded and supported is the answer"
+    (is (= 1 (versions/negotiate [1 2 3] 1)))
+    (is (= 2 (versions/negotiate [3 2 1] 2))))
+  (testing "any other request meets the fault of the setup, and no :requested"
+    (doseq [requested [0 3 4 65535]]
+      (is (= {:propolis/error :jsonrpc/internal-error :code -32603
+              :message "ACP protocol version 3 is in `supported`, but no loaded namespace registers it"}
+             (versions/negotiate [1 2 3] requested))
+          (pr-str requested))))
+  (testing "a malformed request comes first"
+    (is (= -32602 (:code (versions/negotiate [1 3] nil))))))
+
 (deftest a-malformed-version-is-invalid-params
   (doseq [supported [[1] [2] [1 2]]
           requested [nil "2" -1 65536 1.5 :two]]
     (is (= -32602 (:code (versions/negotiate supported requested))) (pr-str supported requested))))
+
+#?(:clj
+   (deftest any-integer-type-is-an-integer
+     (doseq [two [2N (biginteger 2) (int 2) (short 2) (byte 2)]
+             :let [answer (versions/negotiate [1 2] two)]]
+       (is (= 2 answer) (str (class two)))
+       (is (int? answer) (str (class two)))
+       (is (= 1 (versions/negotiate two)) (str (class two)))
+       (is (int? (:requested (:data (versions/negotiate [] two)))) (str (class two))))
+     (is (= -32602 (:code (versions/negotiate 18446744073709551618N))))
+     (is (= -32602 (:code (versions/negotiate 2M))))))
+
+#?(:clj
+   (deftest version-2-registers-its-method-table-last
+     (let [registered (with-open [in (PushbackReader. (io/reader (io/resource "propolis/acp/draft/v2.cljc")))]
+                        (binding [*ns* (the-ns 'propolis.acp.draft.v2)]
+                          (->> (repeatedly #(read {:read-cond :allow :eof ::end} in))
+                               (take-while (complement #{::end}))
+                               (filter #(and (seq? %) (= 'defmethod (first %))))
+                               (mapv second))))]
+       (is (= 'versions/method-table (peek registered)) "known-versions reads it")
+       (is (= '#{versions/method-table versions/method-schemas versions/type-schemas
+                 versions/agent-capabilities versions/client-capabilities versions/select-version}
+              (set registered))))))
 
 #?(:bb nil
    :clj
@@ -115,4 +153,4 @@
      (let [{:keys [exit out err]} (shell/sh (str (System/getProperty "java.home") "/bin/java") "-Xmx512m" "-cp" (System/getProperty "java.class.path")
                                             "clojure.main" "-m" "propolis.acp.versions-unloaded")]
        (is (zero? exit) (str out err))
-       (is (re-find #"\{:test 2, :pass 21, :fail 0, :error 0\}" out) out))))
+       (is (re-find #"\{:test 3, :pass 26, :fail 0, :error 0\}" out) out))))

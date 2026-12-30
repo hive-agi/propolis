@@ -26,14 +26,22 @@
                           "method-schema" (versions/method-schema 2 "initialize")
                           "type-schema" (versions/type-schema 2 "SessionId")
                           "agent-capabilities" (versions/agent-capabilities 2 {})
-                          "client-capabilities" (versions/client-capabilities 2 {})
-                          "negotiate" (versions/negotiate [1 2] 1)}]
+                          "client-capabilities" (versions/client-capabilities 2 {})}]
     (is (= refusal answer) label)
     (is (errors/error? answer) label)))
 
 (deftest a-peer-that-asks-for-2-gets-the-stable-version
   (is (= 1 (versions/negotiate 2)))
   (is (= 1 (versions/negotiate [1] 2))))
+
+(deftest a-set-that-names-version-2-is-a-fault-of-the-setup
+  (is (= 1 (versions/negotiate [1 2] 1)) "both texts select a requested version that is supported")
+  (doseq [[supported requested] [[[1 2] 0] [[1 2] 2] [[1 2] 65535] [[2] 1] [[2] 2]]]
+    (is (= {:propolis/error :jsonrpc/internal-error :code -32603
+            :message "ACP protocol version 2 is in `supported`, but not loaded: require propolis.acp.draft.v2"}
+           (versions/negotiate supported requested))
+        (pr-str supported requested)))
+  (is (= -32602 (:code (versions/negotiate [1 2] "1"))) "a malformed request comes first"))
 
 #?(:cljs (defmethod t/report [::t/default :end-run-tests] [m]
            (println (select-keys m [:test :pass :fail :error]))

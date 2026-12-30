@@ -13,8 +13,10 @@
     :supported}). It never falls back to version 1. nil is a named version.
 
   A version registers itself with one defmethod on each multimethod here:
-  method-table, method-schemas, type-schemas, agent-capabilities,
-  client-capabilities and select-version. Data in, data out; nothing throws."
+  method-schemas, type-schemas, agent-capabilities, client-capabilities,
+  select-version and, last, method-table: known-versions reads that one, so a
+  version is listed only when it is complete. Data in, data out; nothing
+  throws."
   (:require [propolis.acp.v1.methods :as v1-methods]
             [propolis.acp.v1.schema :as v1]
             [propolis.capability :as capability]
@@ -25,10 +27,8 @@
   v1-methods/protocol-version)
 
 (defn- unsupported [requested supported message]
-  {:propolis/error :acp/unsupported-protocol-version
-   :code -32022
-   :message message
-   :data {:requested requested :supported (vec supported)}})
+  (assoc (errors/error :acp/unsupported-protocol-version {:message message})
+         :data {:requested requested :supported (vec supported)}))
 
 ;; ---------------------------------------------------------------------------
 ;; Tables
@@ -53,7 +53,9 @@
   (fn ([] stable-version) ([version] version)))
 
 (defn known-versions
-  "The protocol versions registered in this process, ascending."
+  "The protocol versions registered in this process, ascending. The list
+  belongs to the process: any library that loads a draft adds to it. Do not
+  pass it to negotiate as `supported`; an agent names the versions it serves."
   []
   (vec (sort (remove #{:default} (keys (methods method-table))))))
 
@@ -81,13 +83,19 @@
 
 (defn method-schema
   "(wire-name) or (version, wire-name) -> {:params :result?}, nil when that
-  version has no schema for the method, or the refusal."
+  version has no schema for the method, or the refusal.
+
+  The schema of `initialize` is strict. The version 2 text tells an agent to
+  ignore parameters it cannot parse when the request asks for a newer version
+  than the selected one; that leniency is the caller's."
   ([wire-name] (method-schema stable-version wire-name))
   ([version wire-name] (lookup (method-schemas version) wire-name)))
 
 (defn type-schema
-  "(type-name) or (version, type-name) -> malli schema, nil when that version
-  has no such type, or the refusal."
+  "(type-name) or (version, type-name) -> malli schema, nil when type-schemas
+  has no row of that name, or the refusal. For version 1 nil does not mean that
+  upstream lacks the type: only the modelled types have a row (\"SessionId\", a
+  plain string, has none). Version 2 has every type."
   ([type-name] (type-schema stable-version type-name))
   ([version type-name] (lookup (type-schemas version) type-name)))
 
@@ -123,35 +131,51 @@
   {:arglists '([supported requested])}
   (fn [supported _requested] (apply max supported)))
 
+(def ^:private draft-namespaces
+  "Version -> the namespace that registers it."
+  {2 'propolis.acp.draft.v2})
+
+(defn- not-loaded [version]
+  (errors/error :jsonrpc/internal-error
+                {:message (str "ACP protocol version " (pr-str version) " is in `supported`, but "
+                               (if-let [n (draft-namespaces version)]
+                                 (str "not loaded: require " n)
+                                 "no loaded namespace registers it"))}))
+
 (defn negotiate
   "The version an agent answers `initialize` with. `requested` is the
   request's protocolVersion; `supported` the versions the agent serves, in
-  any order, [stable-version] when not given.
+  any order, [stable-version] when not given. It is the agent's side only: a
+  client checks that the answered version is one of its own.
 
-  Returns the agreed integer, or an error value:
-  - a member of `supported` that is not registered: the refusal, whatever was
-    requested;
-  - `requested` not an integer in 0..65535: :jsonrpc/invalid-params (-32602);
-  - no version to agree on: :acp/unsupported-protocol-version (-32022), :data
-    {:requested :supported}.
-
-  The rule is the one of the newest supported version (select-version).
-  Version 1: the requested version when supported, otherwise the latest, so
-  an agent that serves only version 1 answers 1 to a request for 2."
+  The first that applies:
+  1. `requested` is not an integer in 0..65535: the error value
+     :jsonrpc/invalid-params (-32602).
+  2. `requested` is in `supported` and registered: that version. Every version
+     of the protocol selects it, so another member that is not registered does
+     not matter here.
+  3. A member of `supported` is not registered: :jsonrpc/internal-error
+     (-32603). That is a fault of the agent's setup and not of the request;
+     the message names the version and the namespace to require.
+  4. The rule of the newest supported version (select-version). Version 1: the
+     latest supported, so an agent that serves only version 1 answers 1 to a
+     request for 2. Version 2: the highest below `requested`.
+  5. The rule selects none: :acp/unsupported-protocol-version (-32022), :data
+     {:requested :supported}."
   ([requested] (negotiate [stable-version] requested))
   ([supported requested]
-   (let [supported (distinct (seq supported))
-         missing (remove (set (known-versions)) supported)]
-     (cond
-       (seq missing) (unregistered (first missing))
-
-       (not (and (int? requested) (<= 0 requested 65535)))
-       (errors/error :jsonrpc/invalid-params
-                     {:message "protocolVersion must be an integer from 0 to 65535"})
-
-       :else
-       (or (when (seq supported) (select-version supported requested))
-           (unsupported requested (sort supported) "Unsupported protocol version"))))))
+   (if-not (and (integer? requested) (<= 0 requested 65535))
+     (errors/error :jsonrpc/invalid-params
+                   {:message "protocolVersion must be an integer from 0 to 65535"})
+     (let [requested (long requested)
+           supported (distinct (seq supported))
+           known (set (known-versions))
+           missing (remove known supported)]
+       (cond
+         (and (known requested) (some #{requested} supported)) requested
+         (seq missing) (not-loaded (first missing))
+         :else (or (when (seq supported) (select-version supported requested))
+                   (unsupported requested (sort supported) "Unsupported protocol version")))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Version 1

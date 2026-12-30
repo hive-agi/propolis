@@ -21,7 +21,10 @@
   - enums and tagged unions are open: a value or a variant upstream does not
     name validates with the members its `other` branch requires;
   - `format` and `contentEncoding` are annotations and are not checked, and
-    the x-deserialize-* hints (a lenient reader's defaults) are not applied.
+    the x-deserialize-* hints (a lenient reader's defaults) are not applied;
+  - numbers are 64-bit integers and doubles: an integer above
+    9223372036854775807 (upstream allows uint64) and a BigDecimal are refused,
+    also inside free JSON such as _meta and rawOutput.
 
   Capabilities derive from a map of handlers, wire method name -> function
   (nil counts as absent):
@@ -633,7 +636,6 @@
 ;; ---------------------------------------------------------------------------
 ;; Registration
 
-(defmethod versions/method-table 2 [_] methods-v2)
 (defmethod versions/method-schemas 2 [_] schemas)
 (defmethod versions/type-schemas 2 [_] types)
 (defmethod versions/agent-capabilities 2 [_ handlers] (agent-capabilities-v2 handlers))
@@ -641,3 +643,6 @@
 
 (defmethod versions/select-version 2 [supported requested]
   (last (sort (filter #(<= % requested) supported))))
+
+;; Last: versions/known-versions lists a version by its method table.
+(defmethod versions/method-table 2 [_] methods-v2)
