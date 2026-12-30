@@ -9,8 +9,9 @@ No published name is removed. One published answer changes.
 - `propolis.core.errors` names the ACP code -32022
   `:acp/unsupported-protocol-version`, a new row of `acp-errors`.
   `(kind-of :acp -32022)` was nil. So
-  `propolis.acp.sdk.codec/protocol-exception->error` gives a peer's -32022 that
-  kind; it was `:jsonrpc/internal-error`. Code, message and data are the same.
+  `propolis.acp.sdk.codec/protocol-exception->error` and
+  `propolis.acp.sdk.client/sdk-error` give a peer's -32022 that kind; it was
+  `:jsonrpc/internal-error`. Code, message and data are the same.
 
 ### Added
 

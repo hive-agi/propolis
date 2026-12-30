@@ -149,7 +149,8 @@
 (deftest a-refused-protocol-version-keeps-its-kind-and-data
   (let [refusal {:propolis/error :acp/unsupported-protocol-version :code -32022
                  :message "Unsupported protocol version" :data {:requested 1 :supported [2]}}]
-    (is (= refusal (error-round-trip* refusal)))))
+    (is (= (assoc refusal :data {"requested" 1 "supported" [2]}) (error-round-trip* refusal))
+        "data read from the SDK has string keys")))
 
 (deftest encode-answers-a-value-not-a-throw
   ;; NB the SDK is permissive elsewhere: PromptRequest with no prompt, a text
