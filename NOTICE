@@ -21,6 +21,8 @@ Both kits are licensed under the Apache License, Version 2.0
 Protocol facts (error codes, enum values, method names) follow:
   A2A 1.0 (a2a.proto v1.0.1, commit 3303592588e388e62e0f69f701af531d2f4e3991), Apache-2.0
   ACP protocol v1 (schema-v1.34.1), Apache-2.0
+  ACP protocol v2, prerelease (schema-v2.0.0-beta.9), Apache-2.0;
+    test/golden/acp-upstream/schema-v2.edn is its schema.json without the prose
 
 The paused proto->malli generator and the vendored a2a.proto live on branch
 wip/codegen-paused; they are not part of this tree.
