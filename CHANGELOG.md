@@ -24,8 +24,8 @@ listed first.
   check `:configOptions`. `AgentCapabilities`, `SessionCapabilities` and
   `InitializeResponse` check `:auth` and the session capabilities
   `:additionalDirectories`, `:systemPrompt`, `:options`, `:title` and `:_meta`.
-  What the upstream schema allows is still valid, null members included.
-- `propolis.acp.sdk.codec` carries the agent capabilities `auth` and
+  For these members, what the upstream schema allows is valid, null included.
+- `propolis.acp.sdk.codec` carries `auth.logout`, the `_meta` of `auth` and
   `sessionCapabilities.additionalDirectories` in both directions; 0.1.8 dropped
   them. So `client/initialize!` can return members it did not return before.
 - `propolis.skills.frontmatter/parse-yaml` refuses a hex or octal integer out of
