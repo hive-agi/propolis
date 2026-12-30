@@ -464,7 +464,7 @@
     (let [flag #(when (contains? s %) (HashMap.))]
       ;; record order: list close resume delete additionalDirectories fork meta
       (AcpSchema$SessionCapabilities. (flag :list) (flag :close) (flag :resume) (flag :delete)
-                                      (flag :additionalDirectories) (flag :fork) (jmap (:_meta s))))))
+                                      (when (some? (:additionalDirectories s)) (HashMap.)) (flag :fork) (jmap (:_meta s))))))
 
 (defn- session-capabilities->map [^AcpSchema$SessionCapabilities s]
   (when s
