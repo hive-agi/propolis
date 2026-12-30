@@ -7,7 +7,8 @@
     clojure -Sdeps '{:aliases {:cljs {:extra-paths [\"test\" \"dev\"]
                                       :extra-deps {org.clojure/clojurescript {:mvn/version \"1.12.145\"}
                                                    org.clojure/test.check {:mvn/version \"1.1.3\"}}}}}' \\
-            -M:cljs -m cljs.main -t node -d target/cljs -m acp-runtimes
+            -M:cljs -m cljs.main -t node -d target/cljs -o target/cljs/main.js -c acp-runtimes
+    node target/cljs/main.js
 
   Exits non-zero on any failure or error."
   (:require [clojure.test :as t]
@@ -23,3 +24,5 @@
             (println (select-keys r [:test :pass :fail :error]))
             (System/exit (if (zero? (+ fail error)) 0 1)))
      :cljs (t/run-tests 'propolis.acp.versions-test 'propolis.acp.draft.v2-test)))
+
+#?(:cljs (set! *main-cli-fn* -main))

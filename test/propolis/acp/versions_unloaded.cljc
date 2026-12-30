@@ -44,3 +44,5 @@
             (println (select-keys r [:test :pass :fail :error]))
             (System/exit (if (zero? (+ fail error)) 0 1)))
      :cljs (t/run-tests 'propolis.acp.versions-unloaded)))
+
+#?(:cljs (set! *main-cli-fn* -main))
