@@ -21,8 +21,20 @@ Both kits are licensed under the Apache License, Version 2.0
 Protocol facts (error codes, enum values, method names) follow:
   A2A 1.0 (a2a.proto v1.0.1, commit 3303592588e388e62e0f69f701af531d2f4e3991), Apache-2.0
   ACP protocol v1 (schema-v1.39.1), Apache-2.0
-  ACP protocol v2, prerelease (schema-v2.0.0-beta.9), Apache-2.0;
-    test/golden/acp-upstream/schema-v2.edn is its schema.json without the prose
+  ACP protocol v2, prerelease (schema-v2.0.0-beta.9), Apache-2.0
+
+test/golden/acp-upstream/schema-v2.edn and meta-v2.edn are modified copies of
+schema.json and meta.json of the Agent Client Protocol, release
+schema-v2.0.0-beta.9:
+  https://github.com/agentclientprotocol/agent-client-protocol/releases/tag/schema-v2.0.0-beta.9
+  Copyright 2025 Zed Industries, Inc. and contributors
+  Licensed under the Apache License, Version 2.0; its text is in
+  LICENSES/Apache-2.0.txt.
+What was changed, by bin/acp-v2-upstream.sh: both files are converted from
+JSON to EDN and have a new header line. Of schema.json only the $defs, sorted
+by name, and the x-methods table are kept; the descriptions, the
+x-deserialize-* hints and x-docs-ignore are removed; the release name is
+added. The two files are test data and are not in the published jar.
 
 The paused proto->malli generator and the vendored a2a.proto live on branch
 wip/codegen-paused; they are not part of this tree.
