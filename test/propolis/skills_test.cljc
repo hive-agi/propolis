@@ -131,6 +131,14 @@
   (is (= {"a" nil "b" false "c" 16 "d" 8 "e" 1.5 "f" "1.0" "g" "Café ☕"}
          (fm/parse-yaml "a: ~\nb: False\nc: 0x10\nd: 0o10\ne: 1.5\nf: \"1.0\"\ng: Café ☕"))))
 
+(deftest an-integer-out-of-range-is-refused-with-its-line
+  (doseq [text ["99999999999999999999" "0xffffffffffffffffffff" "0o7777777777777777777777777"]]
+    (let [e (try (fm/parse-yaml (str "a: " text))
+                 nil
+                 (catch #?(:clj Exception :cljs :default) e e))]
+      (is (= {:line 2} (ex-data e)) text)
+      (is (= (str "frontmatter line 2: integer out of range: " text) (ex-message e))))))
+
 ;; ---------------------------------------------------------------------------
 ;; SEP-2640
 

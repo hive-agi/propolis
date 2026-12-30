@@ -30,9 +30,13 @@ compile() { # name, main namespace
   java -Xmx2g -cp "$cp" clojure.main -m cljs.main --target node \
     --output-dir "$out/$1" --output-to "$out/$1/main.js" -c "$2" > "$out/$1.log" 2>&1
   local rc=$? warnings
-  warnings=$(grep -c WARNING "$out/$1.log")
+  # "methods" is on the compiler's list of reserved words. It renames the
+  # Closure namespace of propolis.mcp.methods and propolis.acp.v1.methods and
+  # says so on every compile; callers do not see the new name.
+  warnings=$(grep WARNING "$out/$1.log" | grep -cv 'contains a reserved JavaScript keyword')
   echo "$1: compile exit $rc, $warnings warnings"
-  if [ "$rc" -ne 0 ] || [ "$warnings" -ne 0 ]; then tail -60 "$out/$1.log"; return 1; fi
+  if [ "$rc" -ne 0 ]; then tail -60 "$out/$1.log"; return 1; fi
+  if [ "$warnings" -ne 0 ]; then grep -A8 WARNING "$out/$1.log"; return 1; fi
 }
 
 rc=0

@@ -17,7 +17,8 @@
             [propolis.mcp.requests :as q]
             [propolis.mcp.results :as r]
             [propolis.mcp.revisions :as rev]
-            [propolis.mcp.schema :as s]))
+            [propolis.mcp.schema :as s]
+            [propolis.skills.frontmatter :as fm]))
 
 #?(:cljs (def fs (js/require "fs")))
 
@@ -101,6 +102,15 @@
             :sessionCapabilities {:options {} :title {}}
             :auth {:status {}}}
            (cap/acp-agent-capabilities i)))))
+
+(deftest skill-frontmatter-numbers-and-escapes
+  (is (= {"a" 16 "b" 8 "c" -7 "d" 1.5 "e" "\u00e9"}
+         (fm/parse-yaml "a: 0x10\nb: 0o10\nc: -7\nd: 1.5\ne: \"\\u00e9\"")))
+  (doseq [text ["99999999999999999999" "0xffffffffffffffffffff" "0o7777777777777777777777777"]]
+    (let [e (try (fm/parse-yaml (str "a: " text))
+                 nil
+                 (catch #?(:clj Exception :cljs :default) e e))]
+      (is (= {:line 2} (ex-data e)) text))))
 
 #?(:cljs
    (defmethod cljs.test/report [:cljs.test/default :end-run-tests] [r]
