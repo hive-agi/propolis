@@ -35,6 +35,26 @@ jobs:
           clojure -M:test
           clojure -M:sdk:sdk-test:test
 
+  # The core is .cljc. This job compiles all of it for ClojureScript, runs the
+  # portable checks on Node, and fails on a compiler warning.
+  cljs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeLaGuardo/setup-clojure@13.0
+        with:
+          cli: latest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: ClojureScript gate
+        run: bin/cljs-gate.sh
+
   # modules/hive-a2a: the hive A2A addon. Its own deps.edn (hive-addon,
   # hive-spi, hive-dsl, aleph, a2a-java), so it is a job of its own and the
   # core job above never resolves a hive dep. It builds against THIS
