@@ -354,8 +354,8 @@
 (defn- auth-status-seen
   "Build a client over a transport that only delivers, hand it one
   auth/status_update line, and answer what `client-args` ([impl opts], built
-  from a promise) received."
-  [client-args]
+  from a promise) received. `params` is the params JSON text."
+  [params client-args]
   (let [inbound (promise)
         seen (promise)
         transport (reify AcpClientTransport
@@ -366,7 +366,7 @@
                     (unmarshalFrom [_ v ref] (.convertValue mapper v ^TypeRef ref)))
         [impl opts] (client-args seen)
         cl (client/build-client impl (assoc opts :transport transport))
-        line "{\"jsonrpc\":\"2.0\",\"method\":\"auth/status_update\",\"params\":{\"state\":\"unauthenticated\",\"accounts\":[{\"label\":\"API key\",\"active\":false}]}}"]
+        line (str "{\"jsonrpc\":\"2.0\",\"method\":\"auth/status_update\",\"params\":" params "}")]
     (try
       (.subscribe ^Mono (.apply ^Function (deref inbound 5000 nil)
                                 (Mono/just (AcpSchema/deserializeJsonRpcMessage mapper line))))
@@ -374,12 +374,27 @@
       (finally (client/close! cl)))))
 
 (deftest auth-status-updates-reach-the-client
-  (let [status {:state "unauthenticated" :accounts [{:label "API key" :active false}]}]
+  (let [status {:state "unauthenticated" :accounts [{:label "API key" :active false}]}
+        params "{\"state\":\"unauthenticated\",\"accounts\":[{\"label\":\"API key\",\"active\":false}]}"]
     (is (m/validate schema/AuthStatusUpdateNotification status))
     (testing "a caller fn"
-      (is (= status (auth-status-seen (fn [seen] [nil {:on-auth-status #(deliver seen %)}])))))
+      (is (= status (auth-status-seen params (fn [seen] [nil {:on-auth-status #(deliver seen %)}])))))
     (testing "the port"
       (is (= status (auth-status-seen
+                     params
                      (fn [seen] [(reify ports/IAcpAuthStatusListener
                                    (auth-status-changed [_ notif] (deliver seen notif)))
                                  {}])))))))
+
+(deftest a-malformed-accounts-value-does-not-lose-the-state
+  (doseq [[accounts expected]
+          {"\"bad\"" {:state "x"}
+           "7" {:state "x"}
+           "{\"label\":\"a\"}" {:state "x"}
+           "null" {:state "x"}
+           "[]" {:state "x" :accounts []}
+           "[\"bad\",{\"label\":\"a\",\"name\":null,\"active\":\"yes\"},null,{\"name\":\"no label\"}]" {:state "x" :accounts [{:label "a"}]}}
+          :let [seen (auth-status-seen (str "{\"state\":\"x\",\"accounts\":" accounts "}")
+                                       (fn [seen] [nil {:on-auth-status #(deliver seen %)}]))]]
+    (is (= expected seen) accounts)
+    (is (m/validate schema/AuthStatusUpdateNotification seen) accounts)))
