@@ -7,7 +7,7 @@
 
   Source: schema/<revision>/schema.ts of
   github.com/modelcontextprotocol/modelcontextprotocol at commit
-  2bbace557bbf2cb5d03d6f9b48905415cd7607b0 (2026-11-24), and
+  450c57594cee209b626f2fa339f621eeb5caec3e (2026-12-28), and
   docs/specification/2026-07-28/basic/versioning.mdx at the same commit.
 
   Eras (versioning.mdx terminology):

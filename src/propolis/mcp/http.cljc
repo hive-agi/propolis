@@ -6,7 +6,8 @@
   MCP-Protocol-Version header, and whether a request may omit it, is the
   :protocol-version-header entry of propolis.mcp.revisions/revisions."
   (:require [propolis.core.errors :as errors]
-            [propolis.mcp.revisions :as rev]))
+            [propolis.mcp.revisions :as rev]
+            [propolis.mcp.schema :as schema]))
 
 (def protocol-version-header
   "The MCP-Protocol-Version request header, lower-cased."
@@ -47,3 +48,25 @@
                 (not= revision header-value)
                 (problem :mcp/header-mismatch "Header mismatch: MCP-Protocol-Version header does not match the body's protocolVersion" revision header-value))
     nil))
+
+(defn error-status
+  "(revision, request, error) -> the HTTP status Streamable HTTP requires for
+  answering `request` (the decoded JSON-RPC request, keyword keys) with
+  `error` (an error value or a JSON-RPC error object), or nil when the
+  revision names none and the server chooses.
+
+  2026-07-28:
+  - 404 for -32601, a method the server does not implement;
+  - 400 for -32020, -32021 and -32022;
+  - 400 for -32602 when `request` lacks a required params._meta field
+    (protocolVersion or clientCapabilities); nil for any other -32602.
+  Every other revision: nil."
+  [revision request error]
+  (when (= "2026-07-28" revision)
+    (let [code (:code error)
+          request-meta (get-in request [:params :_meta])
+          required (map schema/meta-keys [:protocol-version :client-capabilities])]
+      (condp = code
+        (errors/code-of :jsonrpc/method-not-found) 404
+        (errors/code-of :jsonrpc/invalid-params) (when (some #(nil? (get request-meta %)) required) 400)
+        (get-in errors/mcp-errors [(errors/kind-of :mcp code) :http])))))

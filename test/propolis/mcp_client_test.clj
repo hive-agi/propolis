@@ -26,7 +26,7 @@
   oracle below is read from: schema/<revision>/schema.ts,
   docs/specification/<revision>/basic/transports.mdx (2025-03-26, 2025-06-18,
   2025-11-25) and docs/specification/2026-07-28/basic/transports/streamable-http.mdx."
-  "2bbace557bbf2cb5d03d6f9b48905415cd7607b0")
+  "450c57594cee209b626f2fa339f621eeb5caec3e")
 
 (def examples (edn/read-string (slurp "test/golden/mcp/spec-examples-2026-07-28.edn")))
 (def gen-rev (gen/elements rev/ordered))
@@ -212,6 +212,58 @@
 (defspec a-matching-header-is-never-a-problem 100
   (prop/for-all [v gen-rev]
     (nil? (http/protocol-header-problem v v))))
+
+;; ---------------------------------------------------------------------------
+;; The HTTP status of an error answer (streamable-http.mdx, basic/index.mdx)
+
+(def status-cases
+  (let [ok (q/list-tools-request 1 "2026-07-28")
+        requests {"full _meta" ok
+                  "no params" (dissoc ok :params)
+                  "no version" (update-in ok [:params :_meta] dissoc :io.modelcontextprotocol/protocolVersion)
+                  "no capabilities" (update-in ok [:params :_meta] dissoc :io.modelcontextprotocol/clientCapabilities)}]
+    (into (sorted-map)
+          (for [v rev/ordered
+                [l request] requests
+                kind [:jsonrpc/method-not-found :jsonrpc/invalid-params :jsonrpc/internal-error
+                      :mcp/resource-not-found :mcp/header-mismatch
+                      :mcp/missing-required-client-capability :mcp/unsupported-protocol-version]]
+            [(str v " " l " " kind) [v request (errors/error kind)]]))))
+
+(deftest error-status-is-the-status-the-transport-requires
+  (doseq [[label [v request e]] status-cases]
+    (is (= (when (= "2026-07-28" v)
+             (case (:code e)
+               -32601 404
+               (-32020 -32021 -32022) 400
+               -32602 (when-not (= (q/list-tools-request 1 v) request) 400)
+               nil))
+           (http/error-status v request e))
+        label))
+  (testing "-32602 for another reason has no status of its own"
+    (is (nil? (http/error-status "2026-07-28" (q/read-resource-request 1 "2026-07-28" "file:///nope")
+                                 (r/resource-not-found "2026-07-28" "file:///nope")))))
+  (testing "empty capabilities are declared, clientInfo is not required"
+    (is (nil? (http/error-status "2026-07-28" (q/list-tools-request 1 "2026-07-28" {:capabilities {}})
+                                 (errors/error :jsonrpc/invalid-params)))))
+  (is (nil? (http/error-status "1900-01-01" {} (errors/error :jsonrpc/method-not-found)))))
+
+;; ---------------------------------------------------------------------------
+;; Pagination and what 2026-07-28 removed
+
+(deftest an-empty-cursor-is-a-cursor
+  (doseq [v rev/ordered]
+    (is (= "" (:nextCursor (r/list-tools-result v [] {:next-cursor ""}))) v)
+    (is (= "" (:nextCursor (r/list-resources-result v [] {:next-cursor ""}))) v)
+    (is (= "" (get-in (q/list-tools-request 1 v {:cursor ""}) [:params :cursor])) v)
+    (is (= "" (get-in (q/list-resources-request 1 v {:cursor ""}) [:params :cursor])) v)
+    (is (m/validate (s/schema-for :list-resources-result v) (r/list-resources-result v [] {:next-cursor ""})) v)
+    (is (not (contains? (r/list-tools-result v [] {:next-cursor nil}) :nextCursor)) v)))
+
+(deftest url-elicitation-error-and-completion-are-2025-11-25-only
+  (is (= #{"2025-11-25"} (get-in errors/mcp-errors [:mcp/url-elicitation-required :revisions])))
+  (doseq [v rev/ordered]
+    (is (= (= "2025-11-25" v) (contains? (mm/methods-in v) "notifications/elicitation/complete")) v)))
 
 ;; ---------------------------------------------------------------------------
 ;; Tool annotation hints

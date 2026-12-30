@@ -1,7 +1,8 @@
 (ns propolis.mcp.schema
   "MCP wire shapes as malli schemas: the decoded maps an MCP server or client
   builds (camelCase keyword keys, string enum values, `:_meta` for _meta).
-  Hand-written from schema/<revision>/schema.ts at spec commit 2bbace5.
+  Hand-written from schema/<revision>/schema.ts at spec commit 450c575
+  (2026-12-28).
 
   Each def is the union shape across the modelled revisions: a field a newer
   revision added is optional here. `schema-for` narrows a contract to one
