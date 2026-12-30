@@ -151,7 +151,9 @@
 
 (def annotation->hint
   "ToolAnnotations hint key -> the protocol-neutral hint key a tool
-  declaration uses; every key of `annotation-hints`, inverse with set/map-invert."
+  declaration uses; every key of `annotation-hints`, inverse with set/map-invert.
+  An absent hint is not false: MCP defaults destructiveHint and openWorldHint
+  to true, readOnlyHint and idempotentHint to false."
   (zipmap annotation-hints [:read-only? :destructive? :idempotent? :open-world?]))
 
 (def InputSchema
