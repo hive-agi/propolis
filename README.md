@@ -4,7 +4,7 @@ A small, protocol-neutral Clojure kernel for agent interoperability over
 **A2A 1.0** (Agent2Agent), **ACP v1** (Agent Client Protocol) and **MCP**
 (Model Context Protocol, revisions 2024-11-05 to 2026-07-28). It is pure
 `.cljc`, depends only on `org.clojure/clojure` and `metosin/malli`, and is
-licensed MIT.
+source-available under the MIT + No Capture License 1.1.
 
 What it holds:
 - **The JSON-RPC 2.0 envelope.**
@@ -145,6 +145,7 @@ is 0.0.9, so the first release is 0.1.0. Nobody tags or deploys by hand.
 | `propolis.mcp.results` | pure builders of CallToolResult, ReadResourceResult, ListToolsResult, ListResourcesResult, InitializeResult, DiscoverResult and the resource-not-found error, shaped per revision |
 | `propolis.mcp.requests` | pure builders of the client requests (initialize, tools/list, tools/call, resources/list, resources/read) and notifications/initialized, shaped per revision (2026-07-28 request `_meta`) |
 | `propolis.mcp.http` | Streamable HTTP header names and `protocol-header-problem`, the MCP-Protocol-Version rule of each revision; no I/O |
+| `propolis.mcp.authorization` | MCP authorization, pure: RFC 9728 protected resource metadata and its well-known URL, the `WWW-Authenticate: Bearer` challenge (build and parse), and `decide`, which judges already verified token claims (issuer, audience, expiry, scopes, roles) as allowed, 401 or 403 and lets nobody in under a policy that is not a valid `Policy`. No signature check, no HTTP |
 | `propolis.mcp.ports` | server side `IMcpToolCatalog` `IMcpToolCaller` `IMcpResourceCatalog` `IMcpResourceReader` `IMcpPromptCatalog` `IMcpCompleter`; client side `IMcpSampler` `IMcpRootsProvider` `IMcpElicitor` |
 | `propolis.capability` | A2A card flags, ACP agentCapabilities and MCP server/client capabilities derived from `satisfies?` on the ports, plus honesty checks |
 | `propolis.conformance.catalog` | the 133 a2a-tck and 134 acp-tck v1 requirement rows and the 104 MCP conformance kit scenarios (from `resources/propolis/conformance/tck-requirements.edn`), plus `gating?` and `mcp-required?` |
@@ -219,4 +220,6 @@ SDK cannot run inside hive, or a cljc/bb consumer needs map schemas.
 
 ## Licence
 
-MIT, see `LICENSE`. Third-party attributions are in `NOTICE`.
+MIT + No Capture License 1.1 (source-available, not OSI open source), see
+`LICENSE`. Versions up to 0.1.6 were published under MIT and stay so.
+Third-party attributions are in `NOTICE`.
