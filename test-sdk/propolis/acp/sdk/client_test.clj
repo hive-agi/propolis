@@ -255,6 +255,7 @@
 (deftest sdk-error-kinds
   (is (= :acp/auth-required (:propolis/error (client/sdk-error (AcpProtocolException. -32000 "Authentication required")))))
   (is (= :acp/resource-not-found (:propolis/error (client/sdk-error (AcpProtocolException. -32002 "Unknown session")))))
+  (is (= :acp/unsupported-protocol-version (:propolis/error (client/sdk-error (AcpProtocolException. -32022 "Unsupported protocol version")))))
   (is (= :jsonrpc/invalid-params (:propolis/error (client/sdk-error (AcpProtocolException. -32602 "bad")))))
   (is (= :jsonrpc/internal-error (:propolis/error (client/sdk-error (AcpTimeoutException. (java.util.concurrent.TimeoutException.))))))
   (is (= :jsonrpc/method-not-found
