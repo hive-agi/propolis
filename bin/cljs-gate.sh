@@ -8,8 +8,10 @@
 set -uo pipefail
 
 cljs='org.clojure/clojurescript {:mvn/version "1.12.134"}'
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
+# The compiled main.js looks for its files under the current folder, so this
+# path is relative.
+out=target/cljs-gate
+rm -rf "$out"
 mkdir -p "$out/gen/propolis"
 
 {
