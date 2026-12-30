@@ -178,12 +178,18 @@
 
 (deftest initial-config-options
   (doseq [ok [{:configId "model" :value "model-2"}
+              {:configId "model" :value "model-2" :_meta nil}
               {:configId "model" :type "x_future" :value "model-2"}
-              {:configId "fast" :type "boolean" :value true}]]
+              {:configId "fast" :type "boolean" :value true}
+              {:configId "fast" :type "boolean" :value true :_meta nil}]]
     (is (m/validate s/InitialSessionConfigOption ok) ok)
-    (is (m/validate s/NewSessionRequest {:cwd "/w" :mcpServers [] :configOptions [ok]}) ok))
+    (doseq [[request params] [[s/NewSessionRequest {:cwd "/w" :mcpServers []}]
+                              [s/LoadSessionRequest {:sessionId "s" :cwd "/w" :mcpServers []}]
+                              [s/ResumeSessionRequest {:sessionId "s" :cwd "/w"}]]]
+      (is (m/validate request (assoc params :configOptions [ok])) ok)))
   (doseq [bad [{:value "model-2"} {:configId "fast" :value true}
-               {:configId "fast" :type "boolean" :value "true"}]]
+               {:configId "fast" :type "boolean" :value "true"}
+               {:configId "model" :value "model-2" :_meta "x"}]]
     (is (not (m/validate s/InitialSessionConfigOption bad)) bad)))
 
 (deftest auth-status-frames

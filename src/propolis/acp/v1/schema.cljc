@@ -427,8 +427,8 @@
   session/set_config_option without sessionId. An agent ignores an entry it
   cannot apply and answers -32602 when two entries name the same configId."
   [:multi {:dispatch #(if (= "boolean" (:type %)) :boolean :value-id)}
-   [:boolean [:map [:configId :string] [:type [:= "boolean"]] [:value :boolean] meta-entry]]
-   [:value-id [:map [:configId :string] [:value :string] meta-entry]]])
+   [:boolean [:map [:configId :string] [:type [:= "boolean"]] [:value :boolean] nullable-meta]]
+   [:value-id [:map [:configId :string] [:value :string] nullable-meta]]])
 
 (def ^:private initial-options
   "Sent only to an agent that advertises sessionCapabilities.options."
