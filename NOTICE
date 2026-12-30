@@ -48,8 +48,22 @@ schema of each dated revision, read from
     and docs/specification/2026-07-28/basic/versioning.mdx
 The specification is licensed Apache-2.0 (new contributions) / MIT (earlier
 contributions not yet relicensed); see that repository's LICENSE.
-test/golden/mcp/spec-examples-2026-07-28.edn holds the 44 official examples of
-schema/2026-07-28/examples/ at that commit, decoded to EDN.
+
+test/golden/mcp/spec-examples-2026-07-28.edn is a modified copy of 44 of the
+131 example files of that specification:
+  https://github.com/modelcontextprotocol/modelcontextprotocol/tree/450c57594cee209b626f2fa339f621eeb5caec3e/schema/2026-07-28/examples
+    (a commit after the tag 2026-07-28; two of the 44 differ from that tag or
+    are not in it)
+  Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
+  Licensed under the Apache License, Version 2.0, or, for contributions whose
+  authors have not agreed to the change of licence, under the MIT License.
+  Upstream does not mark which files are which, and examples from before the
+  change (2026-01-05) are among its sources, so both apply here. Its LICENSE
+  file at that commit, with both texts, is LICENSES/modelcontextprotocol.txt.
+What was changed: the 44 files are converted from JSON to EDN with keyword
+keys and joined into one map, keyed by "<Type>/<file name>", with a header
+comment. The values are the same. The file is test data and is not in the
+published jar.
 
 The :mcp rows of resources/propolis/conformance/tck-requirements.edn are the
 scenario ids of the official MCP conformance kit:
