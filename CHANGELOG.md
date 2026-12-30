@@ -2,7 +2,15 @@
 
 ## 0.1.10
 
-Additive only.
+No published name is removed. One published answer changes.
+
+### Changed answers
+
+- `propolis.core.errors` names the ACP code -32022
+  `:acp/unsupported-protocol-version`, a new row of `acp-errors`.
+  `(kind-of :acp -32022)` was nil. So
+  `propolis.acp.sdk.codec/protocol-exception->error` gives a peer's -32022 that
+  kind; it was `:jsonrpc/internal-error`. Code, message and data are the same.
 
 ### Added
 
@@ -10,6 +18,8 @@ Additive only.
   methods and types, capability derivation and `negotiate` for `initialize`.
   Without a version it answers stable version 1. A version that is not
   registered is refused with an error value (-32022) that lists the known ones.
+  When an agent's own set names a version that is not loaded, `negotiate`
+  answers -32603, unless the peer asks for a version of the set that is loaded.
 - `propolis.acp.draft.v2` (DRAFT, NOT STABLE): requiring it registers ACP
   protocol version 2 as published in the prerelease schema-v2.0.0-beta.9. What
   it registers changes with the next beta.

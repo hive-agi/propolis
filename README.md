@@ -27,12 +27,12 @@ v0.1.2, `propolis.acp.sdk.*` over the official ACP java-sdk.
 
 ## Install
 
-Latest release: `0.1.9` (tag `v0.1.9`).
+Latest release: `0.1.10` (tag `v0.1.10`).
 
 The cljc core (clojure + malli only):
 
 ```clojure
-io.github.hive-agi/propolis {:mvn/version "0.1.9"}
+io.github.hive-agi/propolis {:mvn/version "0.1.10"}
 ```
 
 The SDK layer ships in the same jar (`version.edn` `:src-dirs` is `src`,
@@ -114,9 +114,32 @@ namespace opts in, and until then it is refused, never replaced by version 1.
 (require 'propolis.acp.draft.v2)                   ; DRAFT, NOT STABLE
 
 (versions/by-name 2 "auth/login")                  ;=> :auth/login
-(versions/negotiate [1 2] 2)                       ;=> 2
 (versions/agent-capabilities 2 {"auth/status" identity}) ;=> {:auth {:status {}}}
+
+;; Agent: the versions it serves, and the protocolVersion of the request.
+(versions/negotiate [1 2] 2)                       ;=> 2
+(versions/negotiate [1 2] 1)                       ;=> 1
+(:data (versions/negotiate [2] 1))                 ;=> {:requested 1 :supported [2]}
+
+;; Client: it asked for 2, its latest. Is the answered version one of its own?
+(contains? #{1 2} (:protocolVersion {:protocolVersion 1})) ;=> true, go on with version 1
 ```
+
+Name the versions your agent serves. `known-versions` is no substitute: it
+lists what the whole process has loaded, so any library that loads the draft
+would make your agent answer 2.
+
+A client that does not support the answered version closes the connection, or
+sends `initialize` again with a lower version it supports. A version 1 agent
+does not find `clientCapabilities` in a version 2 request, so file system,
+terminal and terminal authentication support are lost on that connection. A
+client that needs them opens a new connection with a version 1 `initialize`.
+
+Mind the version argument. Without it the answer is that of version 1:
+`(by-name 2)` looks for a version 1 method called 2, and
+`(agent-capabilities 2)` derives from the value 2. An implementation belongs to
+its version too: version 2 derives capabilities from a map of handlers, so a
+value of the version 1 ports gives `{}` there.
 
 `(versions/method-schema 2 wire-name)` and `(versions/type-schema 2 name)`
 give the malli schemas, by the names of the published `schema.json`.
