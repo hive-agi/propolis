@@ -2,8 +2,10 @@
   "Role-sized ACP protocol-v1 ports (std01 section 3.4). Optional capabilities
   are separate protocols, so InitializeResponse.agentCapabilities derives from
   satisfies?: loadSession from IAcpSessionRestore, sessionCapabilities
-  list/delete/close from IAcpSessionCatalog. An advertised capability that is
-  not implemented is exactly what acp-tck CAPABILITY rows catch.
+  list/delete/close from IAcpSessionCatalog, options from IAcpSessionOptions,
+  title from IAcpSessionTitler, auth status from IAcpAuthStatus. An
+  advertised capability that is not implemented is exactly what acp-tck
+  CAPABILITY rows catch.
 
   Contract: `req` is a decoded ACP params map (camelCase keyword keys); returns
   are the response map or an propolis.core.errors value; `emit!` takes one
@@ -63,6 +65,30 @@
   (authenticate [this req] "Return {} or an error value (-32000 auth required on failure).")
   (logout [this req] "Return {}."))
 
+(defprotocol IAcpSessionOptions
+  "session/options (sessionCapabilities.options). An agent that implements it
+  also accepts configOptions on session/new, load and resume."
+  (session-options [this req]
+    "req: SessionOptionsRequest. Return SessionOptionsResponse, the options a
+    session would start with. Creates, resumes and changes no session, and
+    emits no update. An unknown :sessionId is :acp/resource-not-found; the
+    session need not be active on this connection."))
+
+(defprotocol IAcpSessionTitler
+  "session/set_title (sessionCapabilities.title)."
+  (set-title [this req]
+    "req: {:sessionId :title}. Store the title and return {:title stored},
+    which may be a normalized form of the one sent. An unknown session is
+    :acp/resource-not-found with data.sessionId: assoc :data {:sessionId ..}
+    on the error value, because the :data option of errors/error makes a
+    vector. A title the agent refuses is :jsonrpc/invalid-params."))
+
+(defprotocol IAcpAuthStatus
+  "auth/status (agentCapabilities.auth.status)."
+  (auth-status [this req]
+    "Return AuthStatusResponse {:state .. :accounts?}. Read-only, and never
+    :acp/auth-required: a client asks to learn whether it must sign in."))
+
 ;; ---------------------------------------------------------------------------
 ;; Client side: what an agent may call back on the editor, only when the
 ;; client advertised the matching clientCapabilities (ACP-CLIENTCAP-*)
@@ -83,6 +109,13 @@
 
 (defprotocol IAcpElicitor
   (elicit [this req] "elicitation/create -> ElicitationResponse."))
+
+(defprotocol IAcpAuthStatusListener
+  "auth/status_update, a notification an agent that advertises
+  agentCapabilities.auth.status may send at any time after initialize."
+  (auth-status-changed [this notif]
+    "notif: AuthStatusUpdateNotification, the whole new status. The return
+    value is never sent."))
 
 ;; ---------------------------------------------------------------------------
 ;; Protocol methods: either peer

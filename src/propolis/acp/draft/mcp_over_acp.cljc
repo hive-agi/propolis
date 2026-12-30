@@ -1,8 +1,8 @@
 (ns propolis.acp.draft.mcp-over-acp
   "DRAFT. NOT STABLE. ACP's MCP-over-ACP binding as data, schemas and a port.
   Source: RFD https://agentclientprotocol.com/rfds/mcp-over-acp (status Draft,
-  read 2026-12-07) and the unstable schema of agent-client-protocol release
-  schema-v1.35.0 (schema/v1/schema.unstable.json: McpServerAcp,
+  read 2026-12-30) and the unstable schema of agent-client-protocol release
+  schema-v1.39.1 (schema/v1/schema.unstable.json: McpServerAcp,
   MessageMcpRequest, MessageMcpNotification, MessageMcpResponse, McpError,
   McpCapabilities.acp). Anything here may change or vanish with the RFD; it is
   kept out of propolis.acp.v1.* (methods, schema, ports) on purpose, and no
@@ -110,20 +110,21 @@
 ;; Binding errors (outer ACP errors)
 
 (def binding-errors
-  "Outer ACP error codes the binding reserves (RFD, Binding failures). Values
-  have the shape of propolis.core.errors tables; -32602 and -32800 are the
-  existing :jsonrpc/invalid-params and :acp/request-cancelled."
+  "Outer ACP errors of the binding (RFD, Binding failures). Values have the
+  shape of propolis.core.errors tables. The binding has no codes of its own:
+  -32602, -32603, -32800 and -32002 are the ACP codes, and -32004
+  (Overloaded) is an ACP code only the unstable schema names."
   {:jsonrpc/invalid-params
    {:code -32602 :message "Invalid params"
     :meaning "malformed envelope, duplicate active (serverId, requestId), a rejected sessionId, or a missing sessionId the provider needs"}
    :acp/request-cancelled
    {:code -32800 :message "Request cancelled" :meaning "the outer ACP operation was cancelled"}
    :acp.mcp/resource-limit
-   {:code -33000 :message "Binding resource limit exceeded" :meaning "admission, queue or buffer limit"}
+   {:code -32004 :message "Binding resource limit exceeded" :meaning "the receiver is at a capacity limit; a later attempt can succeed"}
    :acp.mcp/server-unavailable
-   {:code -33001 :message "Server registration unavailable" :meaning "no provider resolves the serverId"}
+   {:code -32002 :message "Server registration unavailable" :meaning "no provider resolves the serverId"}
    :acp.mcp/backend-failed
-   {:code -33002 :message "Backend failed" :meaning "backend or transport failed without a valid MCP outcome"}})
+   {:code -32603 :message "Backend failed" :meaning "backend or transport failed without a valid MCP outcome"}})
 
 (defn binding-error
   "kw (+ {:message :data}) -> a propolis.core.errors-shaped error value for a

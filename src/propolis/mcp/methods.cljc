@@ -1,7 +1,8 @@
 (ns propolis.mcp.methods
   "MCP JSON-RPC method names per revision, as closed data. Source: the
   ClientRequest, ServerRequest, ClientNotification and ServerNotification
-  unions of schema/<revision>/schema.ts (spec commit 2bbace5).
+  unions of schema/<revision>/schema.ts (spec commit 450c575,
+  2026-12-28).
 
   :side says who SERVES (receives) the method: :server methods a client sends
   to the server, :client methods a server sends to the client, :both either.

@@ -1,6 +1,6 @@
 (ns propolis.acp.sdk.codec
   "Pure codecs between ACP v1 wire maps (propolis.acp.v1.schema) and the
-  official java-sdk records (acp-core 0.81.0, AcpSchema$*). JVM only; lives
+  official java-sdk records (acp-core 0.84.0, AcpSchema$*). JVM only; lives
   under the :sdk alias.
 
   Maps use the wire's camelCase keyword keys and string enum values; the
@@ -30,6 +30,11 @@
     `record->map` / `map->record`, i.e. the SDK's own AcpJsonMapper
     convertValue: every key comes back a keyword, _meta included.
 
+  Not carried, because acp-core 0.84.0 has no member for them: systemPrompt
+  and configOptions of a session setup request, the agent capabilities
+  auth.status and sessionCapabilities options, title and systemPrompt. They
+  are dropped in both directions.
+
   Errors: an encode of an invalid map throws. `encode` wraps any `->x` and
   returns a propolis.core.errors value (-32602) instead, for the edge."
   (:require [propolis.core.errors :as errors])
@@ -37,6 +42,7 @@
            (com.agentclientprotocol.sdk.error AcpErrorCodes AcpProtocolException)
            (com.agentclientprotocol.sdk.json AcpJsonMapper)
            (com.agentclientprotocol.sdk.spec
+            AcpSchema$AgentAuthCapabilities AcpSchema$LogoutCapabilities
             AcpSchema$AgentCapabilities AcpSchema$AgentMessageChunk AcpSchema$AgentThoughtChunk
             AcpSchema$Annotations AcpSchema$AudioContent AcpSchema$AuthCapabilities AcpSchema$AuthMethodAgent
             AcpSchema$ElicitationCapabilities AcpSchema$ElicitationFormCapabilities AcpSchema$ElicitationUrlCapabilities
@@ -419,10 +425,10 @@
       (.meta e))))
 
 (defn ->client-capabilities
-  "ClientCapabilities map -> record. acp-core 0.81.0 models fs, terminal,
+  "ClientCapabilities map -> record. acp-core 0.84.0 models fs, terminal,
   session (configOptions only), auth and elicitation; this codec encodes fs,
-  terminal, auth and elicitation. session, subagents and plan (stabilized
-  upstream after 0.81.0) have no record member and are not encoded."
+  terminal, auth and elicitation. session, subagents and plan are not
+  encoded; the last two have no record member."
   ^AcpSchema$ClientCapabilities [{:keys [fs terminal auth elicitation _meta] :as c}]
   (when c
     (AcpSchema$ClientCapabilities.
@@ -451,24 +457,36 @@
                :clientInfo (implementation->map (.clientInfo r))}
     (.meta r)))
 
-(def ^:private session-capability-keys [:list :close :resume :delete :fork])
+(def ^:private session-capability-keys [:list :close :resume :delete :additionalDirectories :fork])
 
 (defn- ->session-capabilities ^AcpSchema$SessionCapabilities [s]
   (when s
     (let [flag #(when (contains? s %) (HashMap.))]
       ;; record order: list close resume delete additionalDirectories fork meta
       (AcpSchema$SessionCapabilities. (flag :list) (flag :close) (flag :resume) (flag :delete)
-                                      nil (flag :fork) (jmap (:_meta s))))))
+                                      (when (some? (:additionalDirectories s)) (HashMap.)) (flag :fork) (jmap (:_meta s))))))
 
 (defn- session-capabilities->map [^AcpSchema$SessionCapabilities s]
   (when s
     (with-meta* (zipmap session-capability-keys
-                        (map #(when (some? %) {}) [(.list s) (.close s) (.resume s) (.delete s) (.fork s)]))
+                        (map #(when (some? %) {}) [(.list s) (.close s) (.resume s) (.delete s)
+                                                  (.additionalDirectories s) (.fork s)]))
       (.meta s))))
+
+(defn- ->auth-capabilities
+  "nil when the only claim is status, which the SDK record cannot carry."
+  ^AcpSchema$AgentAuthCapabilities [{:keys [logout _meta]}]
+  (when (or logout _meta)
+    (AcpSchema$AgentAuthCapabilities. (when logout (AcpSchema$LogoutCapabilities. (jmap (:_meta logout))))
+                                      (jmap _meta))))
+
+(defn- auth-capabilities->map [^AcpSchema$AgentAuthCapabilities a]
+  (when a
+    (with-meta* {:logout (when-let [l (.logout a)] (with-meta* {} (.meta l)))} (.meta a))))
 
 (defn ->agent-capabilities
   "AgentCapabilities map -> record, through AgentCapabilities/builder."
-  ^AcpSchema$AgentCapabilities [{:keys [loadSession promptCapabilities mcpCapabilities sessionCapabilities _meta]}]
+  ^AcpSchema$AgentCapabilities [{:keys [loadSession promptCapabilities mcpCapabilities sessionCapabilities auth _meta]}]
   (cond-> (AcpSchema$AgentCapabilities/builder)
     (some? loadSession) (.loadSession (boolean loadSession))
     promptCapabilities (.promptCapabilities
@@ -481,6 +499,7 @@
                                                  (some-> (:sse mcpCapabilities) boolean)
                                                  (jmap (:_meta mcpCapabilities))))
     sessionCapabilities (.sessionCapabilities (->session-capabilities sessionCapabilities))
+    auth (.auth (->auth-capabilities auth))
     _meta (.meta (jmap _meta))
     true (.build)))
 
@@ -490,7 +509,8 @@
                  :promptCapabilities (when-let [p (.promptCapabilities c)]
                                        (with-meta* {:image (.image p) :audio (.audio p) :embeddedContext (.embeddedContext p)} (.meta p)))
                  :mcpCapabilities (when-let [m (.mcpCapabilities c)] (with-meta* {:http (.http m) :sse (.sse m)} (.meta m)))
-                 :sessionCapabilities (session-capabilities->map (.sessionCapabilities c))}
+                 :sessionCapabilities (session-capabilities->map (.sessionCapabilities c))
+                 :auth (auth-capabilities->map (.auth c))}
       (.meta c))))
 
 (defn- ->auth-method [{:keys [type id name description args env _meta] :as a}]

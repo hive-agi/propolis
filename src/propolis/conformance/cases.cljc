@@ -89,7 +89,7 @@
     :doc "A cancelled request (not turn) is -32800."
     :error :acp/request-cancelled :expect {:code -32800}}
 
-   ;; --- MCP (conformance kit 0.2.0-alpha.12 scenario ids)
+   ;; --- MCP (conformance kit 0.2.0 scenario ids)
    {:id "IC-MCP-001" :pins "tools-call-error" :check :mcp-tool-error
     :doc "Failed work is a CallToolResult with isError true, not a JSON-RPC error."
     :work-state :failed :revision "2025-06-18" :expect {:outcome :tool-error :isError true :valid? true}}

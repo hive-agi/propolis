@@ -13,14 +13,14 @@ name the official requirement they pin:
   a2aproject/a2a-tck                   https://github.com/a2aproject/a2a-tck
     commit 5e6f37c2d38eb3d7684686243c34d365c83df49b, tck/requirements/*.py
   agentclientprotocol/acp-tck          https://github.com/agentclientprotocol/acp-tck
-    tag v0.5.0 (commit 7c71c4d), src/tck/v1/requirements.py
+    tag v0.6.0 (commit 9ac481c), src/tck/v1/requirements.py
 
 Both kits are licensed under the Apache License, Version 2.0
 (http://www.apache.org/licenses/LICENSE-2.0). Copyright their respective authors.
 
 Protocol facts (error codes, enum values, method names) follow:
   A2A 1.0 (a2a.proto v1.0.1, commit 3303592588e388e62e0f69f701af531d2f4e3991), Apache-2.0
-  ACP protocol v1 (schema-v1.34.1), Apache-2.0
+  ACP protocol v1 (schema-v1.39.1), Apache-2.0
 
 The paused proto->malli generator and the vendored a2a.proto live on branch
 wip/codegen-paused; they are not part of this tree.
@@ -29,7 +29,7 @@ MCP (Model Context Protocol). The propolis.mcp.* namespaces, the mcp-errors
 table and the MCP content and lifecycle projections follow the published
 schema of each dated revision, read from
   modelcontextprotocol/modelcontextprotocol  https://github.com/modelcontextprotocol/modelcontextprotocol
-    commit 2bbace557bbf2cb5d03d6f9b48905415cd7607b0 (2026-11-24),
+    commit 450c57594cee209b626f2fa339f621eeb5caec3e (2026-12-28),
     schema/{2024-11-05,2025-03-26,2025-06-18,2025-11-25,2026-07-28}/schema.ts
     and docs/specification/2026-07-28/basic/versioning.mdx
 The specification is licensed Apache-2.0 (new contributions) / MIT (earlier
@@ -39,8 +39,8 @@ schema/2026-07-28/examples/ at that commit, decoded to EDN.
 
 The :mcp rows of resources/propolis/conformance/tck-requirements.edn are the
 scenario ids of the official MCP conformance kit:
-  @modelcontextprotocol/conformance 0.2.0-alpha.12 (npm), gitHead
-    f44482ba17df816d3176962a11cdf36aec9bda00, https://github.com/modelcontextprotocol/conformance
+  @modelcontextprotocol/conformance 0.2.0 (npm), gitHead
+    42652fa94e5797dab97380c765564ecb2d4ccbbe, https://github.com/modelcontextprotocol/conformance
     requirements/2026-07-28.yaml (frozen at the revision's ship) and
     requirements/2025-11-25.yaml (a reconstruction, per its own header)
 The kit is licensed MIT (package.json). Copyright its authors.

@@ -1,5 +1,5 @@
 (ns propolis.acp.v1.schema-test
-  "The ACP v1 schemas against the upstream schema (release schema-v1.35.0):
+  "The ACP v1 schemas against the upstream schema (release schema-v1.39.1):
 
   - round trip: every wire schema, over malli-generated maps, survives the
     trip to wire JSON shape (every key a string, as a JSON writer sees it) and
@@ -66,6 +66,14 @@
    "CancelRequestNotification" s/CancelRequestNotification
    "ClientCapabilities" s/ClientCapabilities "InitializeRequest" s/InitializeRequest
    "NewSessionRequest" s/NewSessionRequest
+   "InitialSessionConfigOption" s/InitialSessionConfigOption
+   "SessionOptionsRequest" s/SessionOptionsRequest "SessionOptionsResponse" s/SessionOptionsResponse
+   "SetSessionTitleRequest" s/SetSessionTitleRequest "SetSessionTitleResponse" s/SetSessionTitleResponse
+   "AuthStatusRequest" s/AuthStatusRequest "AuthStatusResponse" s/AuthStatusResponse
+   "AuthStatusUpdateNotification" s/AuthStatusUpdateNotification "AuthAccount" s/AuthAccount
+   "AgentCapabilities" s/AgentCapabilities "AgentAuthCapabilities" s/AgentAuthCapabilities
+   "AuthStatusCapabilities" s/AuthStatusCapabilities "SessionOptionsCapabilities" s/SessionOptionsCapabilities
+   "SessionTitleCapabilities" s/SessionTitleCapabilities
    "SessionNotification" s/SessionNotification "OpenSessionNotification" s/OpenSessionNotification})
 
 (defn round-trips?
@@ -120,10 +128,11 @@
    (into {} (map (fn [[n sch]] [n [sch #{}]]))
          (dissoc wire-schemas "SessionNotification" "OpenSessionNotification" "KillTerminalRequest"
                  "KillTerminalResponse" "SetSessionConfigOptionRequest" "CreateElicitationResponse"
-                 "CreateElicitationRequest"))
+                 "CreateElicitationRequest" "InitialSessionConfigOption"))
    {"KillTerminalRequest" [s/KillTerminalRequest #{}]
     "KillTerminalResponse" [s/KillTerminalResponse #{}]
     "SetSessionConfigOptionRequest" [s/SetSessionConfigOptionRequest #{"type" "value"}]
+    "InitialSessionConfigOption" [s/InitialSessionConfigOption #{"type" "value"}]
     "CreateElicitationResponse" [s/CreateElicitationResponse #{"action" "content"}]
     "PermissionOption" [s/PermissionOption #{}] "ToolCallUpdate" [s/ToolCallUpdate #{}]
     "TerminalExitStatus" [s/TerminalExitStatus #{}] "EnvVariable" [s/EnvVariable #{}]
@@ -146,6 +155,51 @@
   (doseq [[n [schema branch-members]] upstream-names]
     (is (contains? upstream n) (str n " is an upstream $def"))
     (is (= [#{} #{} #{} #{}] (shape-diff (upstream n) schema branch-members)) n)))
+
+(deftest session-capabilities-are-upstream-plus-fork
+  (is (= [#{} #{"fork"} #{} #{}]
+         (shape-diff (upstream "SessionCapabilities") s/SessionCapabilities #{}))))
+
+(deftest a-null-capability-is-an-absent-one
+  (testing "upstream types these members as object or null; both null and absent mean not supported"
+    (doseq [[schema path] (concat
+                           (for [k [:status :logout :_meta]] [s/AgentAuthCapabilities [:auth k]])
+                           (for [k [:additionalDirectories :systemPrompt :options :title :_meta]]
+                             [s/SessionCapabilities [:sessionCapabilities k]]))
+            v (if (= :_meta (peek path)) [nil] [nil {} {:_meta nil} {:_meta {"k" 1}}])
+            :let [caps (assoc-in {} path v)]]
+      (is (m/validate schema (get caps (first path))) caps)
+      (is (m/validate s/AgentCapabilities caps) caps)
+      (is (m/validate s/InitializeResponse {:protocolVersion 1 :authMethods [] :agentCapabilities caps}) caps))
+    (is (m/validate s/InitializeResponse {:protocolVersion 1 :authMethods [] :agentCapabilities {:auth nil}})))
+  (testing "a member of another type is still refused"
+    (is (not (m/validate s/AgentAuthCapabilities {:logout true})))
+    (is (not (m/validate s/SessionCapabilities {:options "yes"})))))
+
+(deftest initial-config-options
+  (doseq [ok [{:configId "model" :value "model-2"}
+              {:configId "model" :value "model-2" :_meta nil}
+              {:configId "model" :type "x_future" :value "model-2"}
+              {:configId "fast" :type "boolean" :value true}
+              {:configId "fast" :type "boolean" :value true :_meta nil}]]
+    (is (m/validate s/InitialSessionConfigOption ok) ok)
+    (doseq [[request params] [[s/NewSessionRequest {:cwd "/w" :mcpServers []}]
+                              [s/LoadSessionRequest {:sessionId "s" :cwd "/w" :mcpServers []}]
+                              [s/ResumeSessionRequest {:sessionId "s" :cwd "/w"}]]]
+      (is (m/validate request (assoc params :configOptions [ok])) ok)))
+  (doseq [bad [{:value "model-2"} {:configId "fast" :value true}
+               {:configId "fast" :type "boolean" :value "true"}
+               {:configId "model" :value "model-2" :_meta "x"}]]
+    (is (not (m/validate s/InitialSessionConfigOption bad)) bad)))
+
+(deftest auth-status-frames
+  (is (m/validate s/AuthStatusResponse {:state "authenticated" :accounts [{:label "API key" :active true}]}))
+  (is (m/validate s/AuthStatusResponse {:state "_vendor_state"}) "AuthState is open")
+  (is (not (m/validate s/AuthStatusResponse {:accounts []})) "state is required")
+  (is (not (m/validate s/AuthStatusResponse {:state "authenticated" :accounts [{:name "n"}]})) "label is required"))
+
+(deftest a-title-cannot-be-cleared
+  (is (not (m/validate s/SetSessionTitleRequest {:sessionId "s" :title nil}))))
 
 (def update-kind->def
   {"user_message_chunk" "ContentChunk" "agent_message_chunk" "ContentChunk" "agent_thought_chunk" "ContentChunk"

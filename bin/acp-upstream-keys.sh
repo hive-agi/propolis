@@ -5,14 +5,14 @@
 #     required names (allOf references flattened);
 #   - meta.json / meta.unstable.json: the method tables.
 #
-#   bin/acp-upstream-keys.sh schema-v1.35.0
+#   bin/acp-upstream-keys.sh schema-v1.39.1
 #
 # Downloads the four files from that release of
 # agentclientprotocol/agent-client-protocol and rewrites
 # test/golden/acp-upstream/*.edn. Needs curl and jq.
 set -euo pipefail
 
-tag="${1:-schema-v1.35.0}"
+tag="${1:-schema-v1.39.1}"
 out="$(cd "$(dirname "$0")/.." && pwd)/test/golden/acp-upstream"
 base="https://github.com/agentclientprotocol/agent-client-protocol/releases/download/$tag"
 tmp="$(mktemp -d)"

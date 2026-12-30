@@ -7,7 +7,7 @@
 
   Sources: A2A 1.0 spec sections 3.3.2, 5.4 and 9.5, cross-checked against the
   a2a-tck ErrorBinding table; ACP v1 schema ErrorCode; MCP schema.ts of each
-  dated revision (specification commit 2bbace5)."
+  dated revision (specification commit 450c575, 2026-12-28)."
   (:require [propolis.core.jsonrpc :as jsonrpc]))
 
 (def jsonrpc-errors
@@ -50,7 +50,10 @@
 (def mcp-errors
   "MCP codes beyond the JSON-RPC set. :revisions is the set of dated revisions
   whose schema defines the code. 2026-07-28 retires -32002 (an unknown
-  resource is -32602 there) and -32042; retired codes are never reused."
+  resource is -32602 there) and -32042; retired codes are never reused.
+  -32000 to -32019 is a legacy range: MCP allocates nothing new in it, and
+  apart from -32002 a code there has no meaning across implementations. :http
+  is the status the Streamable HTTP transport answers the error with."
   {:mcp/resource-not-found
    {:code -32002 :message "Resource not found"
     :revisions #{"2024-11-05" "2025-03-26" "2025-06-18" "2025-11-25"}}
@@ -59,9 +62,9 @@
    :mcp/header-mismatch
    {:code -32020 :message "Header mismatch" :http 400 :revisions #{"2026-07-28"}}
    :mcp/missing-required-client-capability
-   {:code -32021 :message "Missing required client capability" :revisions #{"2026-07-28"}}
+   {:code -32021 :message "Missing required client capability" :http 400 :revisions #{"2026-07-28"}}
    :mcp/unsupported-protocol-version
-   {:code -32022 :message "Unsupported protocol version" :revisions #{"2026-07-28"}}})
+   {:code -32022 :message "Unsupported protocol version" :http 400 :revisions #{"2026-07-28"}}})
 
 (def error-info-type "type.googleapis.com/google.rpc.ErrorInfo")
 (def a2a-error-domain "a2a-protocol.org")

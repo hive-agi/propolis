@@ -38,6 +38,17 @@
 (def ^:private escapes
   {\\ "\\" \" "\"" \/ "/" \n "\n" \t "\t" \r "\r" \b "\b" \f "\f" \0 "\u0000"})
 
+(defn- radix-long
+  "The integer the text `digits` names in `radix`, or nil when this runtime
+   cannot hold it exactly, as parse-long answers for a decimal one. The
+   caller has checked that every character is a digit of `radix`, so on the
+   JVM the only way to fail is a number that does not fit."
+  [digits radix]
+  #?(:cljs (let [v (js/parseInt digits radix)]
+             (when (js/Number.isSafeInteger v) v))
+     :default (try (Long/parseLong ^String digits (int radix))
+                   (catch Exception _does-not-fit nil))))
+
 (defn- double-quoted
   "[value rest] for `s` starting with a double quote."
   [n s]
@@ -53,7 +64,7 @@
           (cond
             (escapes e) (recur (+ i 2) (conj sb (escapes e)))
             (= e \u) (let [h (subs s (min (count s) (+ i 2)) (min (count s) (+ i 6)))
-                           cp (when (re-matches #"[0-9a-fA-F]{4}" h) (Long/parseLong h 16))]
+                           cp (when (re-matches #"[0-9a-fA-F]{4}" h) (radix-long h 16))]
                        (when (or (nil? cp) (<= 0xD800 cp 0xDFFF))
                          (fail n "\\u escape must be four hex digits outside the surrogate range"))
                        (recur (+ i 6) (conj sb (str (char cp)))))
@@ -74,16 +85,17 @@
 (defn- resolve-plain
   "A plain scalar by the YAML 1.2 core schema."
   [n s]
-  (cond
-    (#{"" "~" "null" "Null" "NULL"} s) nil
-    (#{"true" "True" "TRUE"} s) true
-    (#{"false" "False" "FALSE"} s) false
-    (re-matches #"[-+]?[0-9]+" s) (or (parse-long s) (fail n (str "integer out of range: " s)))
-    (re-matches #"0o[0-7]+" s) (Long/parseLong (subs s 2) 8)
-    (re-matches #"0x[0-9a-fA-F]+" s) (Long/parseLong (subs s 2) 16)
-    (re-matches #"[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?" s) (parse-double s)
-    (re-matches #"[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)" s) (fail n (str s " has no JSON form"))
-    :else s))
+  (let [in-range (fn [v] (or v (fail n (str "integer out of range: " s))))]
+    (cond
+      (#{"" "~" "null" "Null" "NULL"} s) nil
+      (#{"true" "True" "TRUE"} s) true
+      (#{"false" "False" "FALSE"} s) false
+      (re-matches #"[-+]?[0-9]+" s) (in-range (parse-long s))
+      (re-matches #"0o[0-7]+" s) (in-range (radix-long (subs s 2) 8))
+      (re-matches #"0x[0-9a-fA-F]+" s) (in-range (radix-long (subs s 2) 16))
+      (re-matches #"[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?" s) (parse-double s)
+      (re-matches #"[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)" s) (fail n (str s " has no JSON form"))
+      :else s)))
 
 (defn- plain-text
   "The text of a plain scalar `s` with its comment cut, refusing what a

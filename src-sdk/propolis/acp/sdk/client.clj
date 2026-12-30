@@ -1,6 +1,6 @@
 (ns propolis.acp.sdk.client
   "Thin adapter: the propolis.acp.v1 CLIENT ports (and caller-supplied fns) ->
-  an AcpAsyncClient of the official java-sdk (acp-core 0.81.0). The mirror of
+  an AcpAsyncClient of the official java-sdk (acp-core 0.84.0). The mirror of
   propolis.acp.sdk.agent: that one serves an editor, this one IS the editor
   that drives an agent child process. JVM only; lives under the :sdk alias.
   No hive deps.
@@ -34,13 +34,19 @@
     :capabilities {...}             ; explicit ClientCapabilities (see below)
     :on-update (fn [notification])  ; session/update streaming, in order
     :channel ch                     ; or a core.async channel (channel-sink)
+    :on-auth-status (fn [status])   ; auth/status_update, the whole new status
     :request-permission (fn [req])  ; session/request_permission: THE HIVE-GUARD HOOK POINT
     :read-text-file (fn [req]) :write-text-file (fn [req])
     :create-terminal :terminal-output :release-terminal :wait-for-exit :kill-terminal
 
   `impl` (may be nil) is a value satisfying the propolis.acp.v1 client ports
-  (IAcpPermissionGate, IAcpFileSystem, IAcpTerminals, IAcpElicitor); a caller
-  fn wins over the port of the same name.
+  (IAcpPermissionGate, IAcpFileSystem, IAcpTerminals, IAcpElicitor,
+  IAcpAuthStatusListener); a caller fn wins over the port of the same name.
+
+  acp-core 0.84.0 cannot send session/options, session/set_title or
+  auth/status, has no member for systemPrompt or configOptions on a session
+  setup request, and drops the agent capabilities that announce them, so
+  there is no operation for them here.
 
   What the adapter owns (the SDK does not):
   - honest capabilities: every fs / terminal / elicitation flag is derived
@@ -78,7 +84,8 @@
                                               AcpException AcpProtocolException AcpTimeoutException
                                               AcpVersionException)
            (com.agentclientprotocol.sdk.json AcpJsonMapper TypeRef)
-           (com.agentclientprotocol.sdk.spec AcpClientTransport AcpError AcpSchema$AuthenticateRequest
+           (com.agentclientprotocol.sdk.spec AcpClientSession$NotificationHandler
+                                             AcpClientTransport AcpError AcpSchema$AuthenticateRequest
                                              AcpSchema$CancelNotification AcpSchema$CloseSessionRequest
                                              AcpSchema$CreateElicitationResponse
                                              AcpSchema$CreateTerminalResponse AcpSchema$DeleteSessionRequest
@@ -232,6 +239,26 @@
       (sink (c/session-notification->map notif))
       (Mono/empty))))
 
+(defn- readable-accounts
+  "The accounts of an auth status as upstream reads them: nil when the value is
+  no array, an entry without a label skipped, a malformed member of an entry
+  dropped."
+  [accounts]
+  (when (sequential? accounts)
+    (let [readable? (fn [[k v]] (m/validate schema/AuthAccount (assoc {:label ""} k v)))]
+      (into [] (comp (filter map?) (map #(into {} (filter readable?) %)) (filter :label)) accounts))))
+
+(defn- auth-status-handler
+  "The handler of auth/status_update, which the SDK has no record for: the raw
+  params become a wire map (null members absent, accounts as
+  readable-accounts gives them) and go to `sink` on the delivering thread, in
+  order with the session updates."
+  [mapper sink]
+  (reify AcpClientSession$NotificationHandler
+    (handle [_ params]
+      (sink (present (update (or (c/record->map mapper params) {}) :accounts readable-accounts)))
+      (Mono/empty))))
+
 (defn channel-sink
   "An :on-update handler that puts every SessionNotification map (in order) on
   the core.async channel `ch`. core.async is resolved at run time, so propolis
@@ -280,7 +307,7 @@
   the SDK only when its port or caller fn exists, and the advertised
   capabilities are exactly the ones that have a handler."
   ^Client [impl {:keys [transport client-info mapper request-timeout-ms prompt-timeout-ms
-                        capabilities on-update channel request-permission
+                        capabilities on-update channel on-auth-status request-permission
                         read-text-file write-text-file
                         create-terminal terminal-output release-terminal wait-for-exit kill-terminal]
                  :as opts}]
@@ -309,6 +336,8 @@
         elicit (fn-of nil (when (satisfies? ports/IAcpElicitor impl) #(ports/elicit impl %))
                       AcpSchema$CreateElicitationResponse)
         sink (or on-update (when channel (channel-sink channel)))
+        auth-sink (or on-auth-status
+                      (when (satisfies? ports/IAcpAuthStatusListener impl) #(ports/auth-status-changed impl %)))
         ^AcpClient$AsyncSpec spec (AcpClient/async transport)
         spec (cond-> spec
                client-info (.clientInfo (c/->implementation client-info))
@@ -324,7 +353,9 @@
                terms (.waitForTerminalExitHandler ^java.util.function.Function (nth terms 3))
                terms (.killTerminalHandler ^java.util.function.Function (nth terms 4))
                elicit (.createElicitationHandler elicit)
-               sink (.sessionUpdateHandler (update-handler sink)))
+               sink (.sessionUpdateHandler (update-handler sink))
+               auth-sink (.notificationHandler (methods/method-name :auth/status-update)
+                                               (auth-status-handler mapper auth-sink)))
         sdk (.build spec)]
     (->Client sdk mapper caps)))
 

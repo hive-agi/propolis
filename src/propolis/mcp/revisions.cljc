@@ -7,7 +7,7 @@
 
   Source: schema/<revision>/schema.ts of
   github.com/modelcontextprotocol/modelcontextprotocol at commit
-  2bbace557bbf2cb5d03d6f9b48905415cd7607b0 (2026-11-24), and
+  450c57594cee209b626f2fa339f621eeb5caec3e (2026-12-28), and
   docs/specification/2026-07-28/basic/versioning.mdx at the same commit.
 
   Eras (versioning.mdx terminology):
@@ -22,11 +22,16 @@
 
 (def revisions
   "revision -> {:era :features :content-types :structured-content
-  :resource-not-found}. :features is the closed set of capabilities that
+  :resource-not-found :protocol-version-header}. :features is the closed set of capabilities that
   revision's schema defines (e.g. :initialize, :tools, :output-schema, :discover); :content-types are the
   CallToolResult content discriminators; :structured-content is :object when
   structuredContent must be a JSON object, :any when the schema types it
-  `unknown`; :resource-not-found is the code for an unknown resource uri."
+  `unknown`; :resource-not-found is the code for an unknown resource uri;
+  :protocol-version-header is how that revision's HTTP transport treats the
+  MCP-Protocol-Version request header: nil when it defines no such header,
+  :optional when a server accepts a request without it, :required when a
+  server must refuse one. This is the server's view: a client must send the
+  header on every request after initialize on an :optional revision too."
   (let [base #{:initialize :ping :logging :sampling :roots :resource-subscribe
                :prompts :resources :tools :resource-templates :completion}
         r0325 (into base #{:tool-annotations :audio :completions-capability :jsonrpc-batch})
@@ -39,19 +44,24 @@
                           :subscriptions-listen :extensions}))]
     {"2024-11-05" {:era :legacy :features base
                    :content-types ["text" "image" "resource"]
-                   :structured-content nil :resource-not-found -32002}
+                   :structured-content nil :resource-not-found -32002
+                   :protocol-version-header nil}
      "2025-03-26" {:era :legacy :features r0325
                    :content-types ["text" "image" "audio" "resource"]
-                   :structured-content nil :resource-not-found -32002}
+                   :structured-content nil :resource-not-found -32002
+                   :protocol-version-header nil}
      "2025-06-18" {:era :legacy :features r0618
                    :content-types ["text" "image" "audio" "resource_link" "resource"]
-                   :structured-content :object :resource-not-found -32002}
+                   :structured-content :object :resource-not-found -32002
+                   :protocol-version-header :optional}
      "2025-11-25" {:era :legacy :features r1125
                    :content-types ["text" "image" "audio" "resource_link" "resource"]
-                   :structured-content :object :resource-not-found -32002}
+                   :structured-content :object :resource-not-found -32002
+                   :protocol-version-header :optional}
      "2026-07-28" {:era :modern :features r0728
                    :content-types ["text" "image" "audio" "resource_link" "resource"]
-                   :structured-content :any :resource-not-found -32602}}))
+                   :structured-content :any :resource-not-found -32602
+                   :protocol-version-header :required}}))
 
 (def ordered
   "Every modelled revision, oldest first (dated strings sort by date)."

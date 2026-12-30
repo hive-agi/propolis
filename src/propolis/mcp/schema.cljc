@@ -1,7 +1,8 @@
 (ns propolis.mcp.schema
   "MCP wire shapes as malli schemas: the decoded maps an MCP server or client
   builds (camelCase keyword keys, string enum values, `:_meta` for _meta).
-  Hand-written from schema/<revision>/schema.ts at spec commit 2bbace5.
+  Hand-written from schema/<revision>/schema.ts at spec commit 450c575
+  (2026-12-28).
 
   Each def is the union shape across the modelled revisions: a field a newer
   revision added is optional here. `schema-for` narrows a contract to one
@@ -148,6 +149,13 @@
   "The four boolean hint keys of ToolAnnotations, schema order."
   [:readOnlyHint :destructiveHint :idempotentHint :openWorldHint])
 
+(def annotation->hint
+  "ToolAnnotations hint key -> the protocol-neutral hint key a tool
+  declaration uses; every key of `annotation-hints`, inverse with set/map-invert.
+  An absent hint is not false: MCP defaults destructiveHint and openWorldHint
+  to true, readOnlyHint and idempotentHint to false."
+  (zipmap annotation-hints [:read-only? :destructive? :idempotent? :open-world?]))
+
 (def InputSchema
   "Tool.inputSchema: a JSON Schema object whose type is \"object\", decoded
   with keyword or with string keys."
@@ -210,6 +218,10 @@
 
 (def ReadResourceRequestParams
   (into [:map [:uri :string] [:_meta {:optional true} Meta]] input-responses))
+
+(def PaginatedRequestParams
+  "params of tools/list, resources/list and the other paginated lists."
+  [:map [:cursor {:optional true} :string] [:_meta {:optional true} Meta]])
 
 (def ReadResourceResult
   (into [:map [:contents [:vector {:gen/max 2} ResourceContents]]]
@@ -360,13 +372,15 @@
    :list-resources-result ListResourcesResult :content-block ContentBlock
    :initialize-request-params InitializeRequestParams :initialize-result InitializeResult
    :discover-result DiscoverResult :input-required-result InputRequiredResult
+   :paginated-request-params PaginatedRequestParams
+   :read-resource-request-params ReadResourceRequestParams :request-meta RequestMeta
    :skill Skill :list-skills-request-params ListSkillsRequestParams
    :get-skill-request-params GetSkillRequestParams
    :list-skills-result ListSkillsResult :get-skill-result GetSkillResult})
 
 (def ^:private modern-only
   "Contracts 2026-07-28 introduced, absent before it."
-  #{:discover-result :input-required-result})
+  #{:discover-result :input-required-result :request-meta})
 
 (def skills-contracts
   "The io.modelcontextprotocol/skills contracts. An extension is agreed by

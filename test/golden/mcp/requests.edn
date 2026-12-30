@@ -1,0 +1,113 @@
+{"2024-11-05 args"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2024-11-05 info+caps"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2024-11-05 no args"
+ {:jsonrpc "2.0", :id 7, :method "tools/call", :params {:name "t"}},
+ "2024-11-05 retry"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-03-26 args"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-03-26 info+caps"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-03-26 no args"
+ {:jsonrpc "2.0", :id 7, :method "tools/call", :params {:name "t"}},
+ "2025-03-26 retry"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-06-18 args"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-06-18 info+caps"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-06-18 no args"
+ {:jsonrpc "2.0", :id 7, :method "tools/call", :params {:name "t"}},
+ "2025-06-18 retry"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-11-25 args"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-11-25 info+caps"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2025-11-25 no args"
+ {:jsonrpc "2.0", :id 7, :method "tools/call", :params {:name "t"}},
+ "2025-11-25 retry"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params {:name "t", :arguments {:a 1}}},
+ "2026-07-28 args"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params
+  {:name "t",
+   :arguments {:a 1},
+   :_meta
+   #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                             :clientCapabilities {}}}},
+ "2026-07-28 info+caps"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params
+  {:name "t",
+   :arguments {:a 1},
+   :_meta
+   #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                             :clientCapabilities
+                             {:roots {:listChanged true}},
+                             :clientInfo
+                             {:name "ExampleClient",
+                              :version "1.0.0"}}}},
+ "2026-07-28 no args"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params
+  {:name "t",
+   :_meta
+   #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                             :clientCapabilities {}}}},
+ "2026-07-28 retry"
+ {:jsonrpc "2.0",
+  :id 7,
+  :method "tools/call",
+  :params
+  {:name "t",
+   :arguments {:a 1},
+   :inputResponses {:r1 {:action "accept"}},
+   :requestState "s1",
+   :_meta
+   #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                             :clientCapabilities {}}}}}

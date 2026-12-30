@@ -8,8 +8,10 @@
             [clojure.test.check.generators :as gen]
             [clojure.test.check.properties :as prop]
             [hive-test.trifecta :refer [deftrifecta]]
+            [malli.core :as m]
             [propolis.a2a.v1.ports :as a2a]
             [propolis.acp.v1.ports :as acp]
+            [propolis.acp.v1.schema :as schema]
             [propolis.capability :as cap]))
 
 (defn- subsets [xs]
@@ -102,6 +104,24 @@
       (and (= loadSession (satisfies? acp/IAcpSessionRestore i))
            (= (contains? sessionCapabilities :resume) (satisfies? acp/IAcpSessionRestore i))
            (= (every? #(contains? sessionCapabilities %) [:list :delete :close]) (satisfies? acp/IAcpSessionCatalog i))))))
+
+(def acp-agent-optional-impls
+  "Every subset of the ports behind options, title and auth status, with and
+  without the catalog."
+  (lattice {:options acp/IAcpSessionOptions :titler acp/IAcpSessionTitler
+            :auth-status acp/IAcpAuthStatus :catalog acp/IAcpSessionCatalog}))
+
+(deftest acp-agent-optional-flags-iff-port
+  (doseq [[label i] acp-agent-optional-impls]
+    (is (= (cond-> {:loadSession false
+                    :sessionCapabilities (cond-> {}
+                                           (satisfies? acp/IAcpSessionCatalog i) (assoc :list {} :delete {} :close {})
+                                           (satisfies? acp/IAcpSessionOptions i) (assoc :options {})
+                                           (satisfies? acp/IAcpSessionTitler i) (assoc :title {}))}
+             (satisfies? acp/IAcpAuthStatus i) (assoc :auth {:status {}}))
+           (cap/acp-agent-capabilities i))
+        label)
+    (is (m/validate schema/AgentCapabilities (cap/acp-agent-capabilities i)) label)))
 
 ;; ---------------------------------------------------------------------------
 ;; acp-client-capabilities and acp-client-honest?
