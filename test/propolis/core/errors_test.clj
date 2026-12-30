@@ -57,7 +57,8 @@
 (deftest acp-table
   (is (= {:acp/auth-required {:code -32000 :message "Authentication required"}
           :acp/resource-not-found {:code -32002 :message "Resource not found"}
-          :acp/request-cancelled {:code -32800 :message "Request cancelled"}}
+          :acp/request-cancelled {:code -32800 :message "Request cancelled"}
+          :acp/unsupported-protocol-version {:code -32022 :message "Unsupported protocol version"}}
          errors/acp-errors)))
 
 (deftest constants
@@ -65,7 +66,7 @@
   (is (= "a2a-protocol.org" errors/a2a-error-domain))
   (is (= (keyword "@type") errors/type-key))
   (is (= (merge errors/jsonrpc-errors errors/a2a-errors errors/acp-errors errors/mcp-errors) errors/all-errors))
-  (is (= 22 (count errors/all-errors))))
+  (is (= 23 (count errors/all-errors))))
 
 (deftest mcp-table
   (is (= {:mcp/resource-not-found {:code -32002 :message "Resource not found"

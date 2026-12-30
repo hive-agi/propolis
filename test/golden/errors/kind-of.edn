@@ -33,7 +33,7 @@
  "acp -32009" nil,
  "acp -32020" nil,
  "acp -32021" nil,
- "acp -32022" nil,
+ "acp -32022" :acp/unsupported-protocol-version,
  "acp -32042" nil,
  "acp -32600" :jsonrpc/invalid-request,
  "acp -32601" :jsonrpc/method-not-found,

@@ -146,6 +146,11 @@
    :mutations [["drops-data" (fn [e] (dissoc (c/protocol-exception->error (c/->protocol-exception e)) :data))]
                ["always-internal" (fn [e] (assoc (c/protocol-exception->error (c/->protocol-exception e)) :code -32603))]]})
 
+(deftest a-refused-protocol-version-keeps-its-kind-and-data
+  (let [refusal {:propolis/error :acp/unsupported-protocol-version :code -32022
+                 :message "Unsupported protocol version" :data {:requested 1 :supported [2]}}]
+    (is (= refusal (error-round-trip* refusal)))))
+
 (deftest encode-answers-a-value-not-a-throw
   ;; NB the SDK is permissive elsewhere: PromptRequest with no prompt, a text
   ;; block with no text and an unknown stopReason all build (StopReason/of).
