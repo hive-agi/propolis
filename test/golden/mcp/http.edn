@@ -1,0 +1,44 @@
+{"2024-11-05 absent" nil,
+ "2024-11-05 match" nil,
+ "2024-11-05 other" nil,
+ "2025-03-26 absent" nil,
+ "2025-03-26 match" nil,
+ "2025-03-26 other" nil,
+ "2025-06-18 absent" nil,
+ "2025-06-18 match" nil,
+ "2025-06-18 other"
+ {:propolis/error :jsonrpc/invalid-request,
+  :code -32600,
+  :message "Invalid MCP-Protocol-Version header",
+  :data
+  {:header "mcp-protocol-version",
+   :expected "2025-06-18",
+   :received "1900-01-01"}},
+ "2025-11-25 absent" nil,
+ "2025-11-25 match" nil,
+ "2025-11-25 other"
+ {:propolis/error :jsonrpc/invalid-request,
+  :code -32600,
+  :message "Invalid MCP-Protocol-Version header",
+  :data
+  {:header "mcp-protocol-version",
+   :expected "2025-11-25",
+   :received "1900-01-01"}},
+ "2026-07-28 absent"
+ {:propolis/error :mcp/header-mismatch,
+  :code -32020,
+  :message "Header mismatch: MCP-Protocol-Version header is missing",
+  :data
+  {:header "mcp-protocol-version",
+   :expected "2026-07-28",
+   :received nil}},
+ "2026-07-28 match" nil,
+ "2026-07-28 other"
+ {:propolis/error :mcp/header-mismatch,
+  :code -32020,
+  :message
+  "Header mismatch: MCP-Protocol-Version header does not match the body's protocolVersion",
+  :data
+  {:header "mcp-protocol-version",
+   :expected "2026-07-28",
+   :received "1900-01-01"}}}

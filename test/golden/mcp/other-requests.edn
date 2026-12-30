@@ -1,0 +1,111 @@
+{"2024-11-05"
+ {"initialize"
+  {:jsonrpc "2.0",
+   :id 1,
+   :method "initialize",
+   :params
+   {:protocolVersion "2024-11-05",
+    :capabilities {:roots {:listChanged true}},
+    :clientInfo {:name "ExampleClient", :version "1.0.0"}}},
+  "tools/list"
+  {:jsonrpc "2.0",
+   :id 2,
+   :method "tools/list",
+   :params {:cursor "c1"}},
+  "resources/list" {:jsonrpc "2.0", :id 3, :method "resources/list"},
+  "resources/read"
+  {:jsonrpc "2.0",
+   :id 4,
+   :method "resources/read",
+   :params {:uri "file:///a.txt"}}},
+ "2025-03-26"
+ {"initialize"
+  {:jsonrpc "2.0",
+   :id 1,
+   :method "initialize",
+   :params
+   {:protocolVersion "2025-03-26",
+    :capabilities {:roots {:listChanged true}},
+    :clientInfo {:name "ExampleClient", :version "1.0.0"}}},
+  "tools/list"
+  {:jsonrpc "2.0",
+   :id 2,
+   :method "tools/list",
+   :params {:cursor "c1"}},
+  "resources/list" {:jsonrpc "2.0", :id 3, :method "resources/list"},
+  "resources/read"
+  {:jsonrpc "2.0",
+   :id 4,
+   :method "resources/read",
+   :params {:uri "file:///a.txt"}}},
+ "2025-06-18"
+ {"initialize"
+  {:jsonrpc "2.0",
+   :id 1,
+   :method "initialize",
+   :params
+   {:protocolVersion "2025-06-18",
+    :capabilities {:roots {:listChanged true}},
+    :clientInfo {:name "ExampleClient", :version "1.0.0"}}},
+  "tools/list"
+  {:jsonrpc "2.0",
+   :id 2,
+   :method "tools/list",
+   :params {:cursor "c1"}},
+  "resources/list" {:jsonrpc "2.0", :id 3, :method "resources/list"},
+  "resources/read"
+  {:jsonrpc "2.0",
+   :id 4,
+   :method "resources/read",
+   :params {:uri "file:///a.txt"}}},
+ "2025-11-25"
+ {"initialize"
+  {:jsonrpc "2.0",
+   :id 1,
+   :method "initialize",
+   :params
+   {:protocolVersion "2025-11-25",
+    :capabilities {:roots {:listChanged true}},
+    :clientInfo {:name "ExampleClient", :version "1.0.0"}}},
+  "tools/list"
+  {:jsonrpc "2.0",
+   :id 2,
+   :method "tools/list",
+   :params {:cursor "c1"}},
+  "resources/list" {:jsonrpc "2.0", :id 3, :method "resources/list"},
+  "resources/read"
+  {:jsonrpc "2.0",
+   :id 4,
+   :method "resources/read",
+   :params {:uri "file:///a.txt"}}},
+ "2026-07-28"
+ {"initialize" nil,
+  "tools/list"
+  {:jsonrpc "2.0",
+   :id 2,
+   :method "tools/list",
+   :params
+   {:cursor "c1",
+    :_meta
+    #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                              :clientCapabilities {}}}},
+  "resources/list"
+  {:jsonrpc "2.0",
+   :id 3,
+   :method "resources/list",
+   :params
+   {:_meta
+    #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                              :clientCapabilities {}}}},
+  "resources/read"
+  {:jsonrpc "2.0",
+   :id 4,
+   :method "resources/read",
+   :params
+   {:uri "file:///a.txt",
+    :_meta
+    #:io.modelcontextprotocol{:protocolVersion "2026-07-28",
+                              :clientCapabilities {},
+                              :clientInfo
+                              {:name "ExampleClient",
+                               :version "1.0.0"}}}}}}

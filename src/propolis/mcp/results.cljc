@@ -51,6 +51,15 @@
    (cond-> (-> {:tools (vec tools)} (complete revision) (cache revision opts))
      next-cursor (assoc :nextCursor next-cursor))))
 
+(defn list-resources-result
+  "(revision, resources, opts) -> ListResourcesResult. resources are MCP
+  Resource maps; opts :next-cursor, plus the cache opts of
+  read-resource-result."
+  ([revision resources] (list-resources-result revision resources {}))
+  ([revision resources {:keys [next-cursor] :as opts}]
+   (cond-> (-> {:resources (vec resources)} (complete revision) (cache revision opts))
+     next-cursor (assoc :nextCursor next-cursor))))
+
 (defn initialize-result
   "(revision, capabilities, server-info, instructions?) -> InitializeResult
   for a legacy revision, or nil for a modern one (there is no initialize)."

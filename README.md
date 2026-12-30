@@ -142,7 +142,9 @@ is 0.0.9, so the first release is 0.1.0. Nobody tags or deploys by hand.
 | `propolis.mcp.revisions` | MCP revisions as data (2024-11-05 .. 2026-07-28): era (legacy `initialize` or modern per-request `_meta`), features, content types; `negotiate` |
 | `propolis.mcp.methods` | MCP method names per revision: side, request or notification, and which 2026-07-28 moved into InputRequiredResult |
 | `propolis.mcp.schema` | malli schemas for Tool, CallToolRequestParams/Result, Resource, ReadResourceResult, ContentBlock, initialize, server/discover, InputRequiredResult, capabilities; `schema-for` narrows a contract to one revision |
-| `propolis.mcp.results` | pure builders of CallToolResult, ReadResourceResult, ListToolsResult, InitializeResult, DiscoverResult and the resource-not-found error, shaped per revision |
+| `propolis.mcp.results` | pure builders of CallToolResult, ReadResourceResult, ListToolsResult, ListResourcesResult, InitializeResult, DiscoverResult and the resource-not-found error, shaped per revision |
+| `propolis.mcp.requests` | pure builders of the client requests (initialize, tools/list, tools/call, resources/list, resources/read) and notifications/initialized, shaped per revision (2026-07-28 request `_meta`) |
+| `propolis.mcp.http` | Streamable HTTP header names and `protocol-header-problem`, the MCP-Protocol-Version rule of each revision; no I/O |
 | `propolis.mcp.ports` | server side `IMcpToolCatalog` `IMcpToolCaller` `IMcpResourceCatalog` `IMcpResourceReader` `IMcpPromptCatalog` `IMcpCompleter`; client side `IMcpSampler` `IMcpRootsProvider` `IMcpElicitor` |
 | `propolis.capability` | A2A card flags, ACP agentCapabilities and MCP server/client capabilities derived from `satisfies?` on the ports, plus honesty checks |
 | `propolis.conformance.catalog` | the 133 a2a-tck and 134 acp-tck v1 requirement rows and the 104 MCP conformance kit scenarios (from `resources/propolis/conformance/tck-requirements.edn`), plus `gating?` and `mcp-required?` |
