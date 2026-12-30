@@ -5,7 +5,7 @@
 
 (deftest catalog-snapshot
   (is (= 133 (count catalog/a2a-requirements)))
-  (is (= 134 (count catalog/acp-requirements)))
+  (is (= 166 (count catalog/acp-requirements)))
   (is (apply distinct? (map :id (concat catalog/a2a-requirements catalog/acp-requirements))))
   (is (every? #{:must :should :may} (map :level catalog/a2a-requirements)))
   (is (every? #{:mandatory :capability :advisory :informational} (map :tier catalog/acp-requirements)))

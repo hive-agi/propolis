@@ -19,7 +19,7 @@
   (is (= "propolis/conformance/tck-requirements.edn" catalog/resource-path))
   (is (= {:repo "https://github.com/a2aproject/a2a-tck" :commit "5e6f37c2d38eb3d7684686243c34d365c83df49b"}
          catalog/a2a-tck-source))
-  (is (= {:repo "https://github.com/agentclientprotocol/acp-tck" :tag "v0.5.0" :commit "7c71c4d" :protocol-version 1}
+  (is (= {:repo "https://github.com/agentclientprotocol/acp-tck" :tag "v0.6.0" :commit "9ac481c" :protocol-version 1}
          catalog/acp-tck-source))
   (is (= (:a2a catalog/requirements) catalog/a2a-requirements))
   (is (= (:acp catalog/requirements) catalog/acp-requirements))
@@ -30,7 +30,7 @@
 
 (deftest mcp-rows
   (is (= {:repo "https://github.com/modelcontextprotocol/conformance" :npm "@modelcontextprotocol/conformance"
-          :version "0.2.0-alpha.12" :commit "f44482ba17df816d3176962a11cdf36aec9bda00"
+          :version "0.2.0" :commit "42652fa94e5797dab97380c765564ecb2d4ccbbe"
           :requirement-sets #{"2026-07-28" "2025-11-25"}}
          catalog/mcp-conformance-source))
   (is (= (:mcp catalog/requirements) catalog/mcp-requirements))

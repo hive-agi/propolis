@@ -1,7 +1,7 @@
 (ns propolis.mcp-test
   "Trifectas over the MCP context: revisions, methods, schema, results. The
   oracles are the official ones: the method sets of each schema.ts union and
-  the 44 official 2026-07-28 schema examples (spec commit 2bbace5), as a
+  the 44 official 2026-07-28 schema examples (spec commit 450c575), as a
   committed EDN fixture."
   (:require [clojure.edn :as edn]
             [clojure.string :as str]

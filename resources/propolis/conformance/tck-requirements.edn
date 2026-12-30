@@ -1,7 +1,7 @@
 ;; Snapshot of the official TCK requirement ids. Regenerate only on a TCK bump.
 ;; a2a-tck commit 5e6f37c2d38eb3d7684686243c34d365c83df49b (tck/requirements/*.py), Apache-2.0
-;; acp-tck tag v0.5.0 commit 7c71c4d (src/tck/v1/requirements.py), Apache-2.0
-;; @modelcontextprotocol/conformance 0.2.0-alpha.12 gitHead f44482b (requirements/{2026-07-28,2025-11-25}.yaml), MIT
+;; acp-tck tag v0.6.0 commit 9ac481c (src/tck/v1/requirements.py), Apache-2.0
+;; @modelcontextprotocol/conformance 0.2.0 gitHead 42652fa (requirements/{2026-07-28,2025-11-25}.yaml), MIT
 {:a2a [
   {:id "CARD-DISC-001" :section "8.1" :level :must :group :agent-card :title "Agent Card must be available"}
   {:id "CARD-PROTO-001" :section "8.3" :level :must :group :agent-card :title "AgentCard must properly declare supported protocols"}
@@ -140,16 +140,16 @@
  :acp [
   {:id "ACP-TRANSPORT-001" :tier :mandatory :capability nil :text "Every line the agent writes to stdout is a single valid JSON-RPC 2.0 message."}
   {:id "ACP-TRANSPORT-002" :tier :mandatory :capability nil :text "The agent's stdout is valid UTF-8."}
-  {:id "ACP-JSONRPC-001" :tier :mandatory :capability nil :text "A response's id echoes the request id exactly, for both integer and string ids."}
+  {:id "ACP-JSONRPC-001" :tier :mandatory :capability nil :text "A response's id echoes the request id exactly, for both integer and string ids, as JSON-RPC 2.0 requires; ACP'"}
   {:id "ACP-JSONRPC-002" :tier :mandatory :capability nil :text "A response carries exactly one of result/error; an error object has an integer code and a string message."}
-  {:id "ACP-JSONRPC-003" :tier :mandatory :capability nil :text "Notifications never receive a response, success or error. Probed with session/cancel "}
-  {:id "ACP-JSONRPC-004" :tier :advisory :capability nil :text "An unknown method yields error -32601. Only the code is a \"should\"; replying at all is ACP-EXT-001's concern"}
+  {:id "ACP-JSONRPC-003" :tier :mandatory :capability nil :text "Notifications never receive a response, success or error. Probed with session/cancel (no prompt in flight), an"}
+  {:id "ACP-JSONRPC-004" :tier :advisory :capability nil :text "An unknown method yields error -32601. Only the code is a \"SHOULD\"; replying at all is ACP-EXT-001's concern."}
   {:id "ACP-JSONRPC-005" :tier :advisory :capability nil :text "After an erroneous request, the connection remains usable (subsequent requests still succeed)."}
   {:id "ACP-JSONRPC-006" :tier :mandatory :capability nil :text "After a $/cancel_request notification naming a request id the agent never received, the connection stays usabl"}
   {:id "ACP-JSONRPC-007" :tier :mandatory :capability nil :text "After $/cancel_request for an in-flight session/prompt, the agent still sends exactly one response to that req"}
   {:id "ACP-INIT-001" :tier :mandatory :capability nil :text "initialize succeeds and the result validates against the schema, with an integer protocolVersion."}
   {:id "ACP-INIT-002" :tier :mandatory :capability nil :text "When the client requests protocol version 1, the agent returns 1."}
-  {:id "ACP-INIT-003" :tier :mandatory :capability nil :text ""}
+  {:id "ACP-INIT-003" :tier :mandatory :capability nil :text "When the client requests an unsupported protocol version (65535), the agent returns a successful result whose "}
   {:id "ACP-INIT-004" :tier :advisory :capability nil :text "agentInfo with name and version is present in the initialize result."}
   {:id "ACP-SCHEMA-001" :tier :mandatory :capability nil :text "Every message the agent emits during a basic exchange validates against the vendored v1 schema."}
   {:id "ACP-SESSION-001" :tier :mandatory :capability nil :text "session/new with an absolute cwd and mcpServers: [] succeeds with a non-empty string sessionId, and the respon"}
@@ -165,13 +165,14 @@
   {:id "ACP-CANCEL-002" :tier :mandatory :capability nil :text "Content and tool call updates (user_message_chunk, agent_message_chunk, agent_thought_chunk, tool_call, tool_c"}
   {:id "ACP-LOAD-001" :tier :capability :capability "loadSession" :text "session/load with a valid sessionId, cwd, and mcpServers succeeds with a schema-valid LoadSessionResponse obje"}
   {:id "ACP-LOAD-002" :tier :capability :capability "loadSession" :text "Every history update belonging to the session/load replay arrives before the session/load response; no history"}
-  {:id "ACP-LOAD-003" :tier :advisory :capability nil :text ""}
+  {:id "ACP-LOAD-003" :tier :advisory :capability nil :text "The session/load empty result is {} (an object), not null. The schema allows only an object and the docs examp"}
   {:id "ACP-RESUME-001" :tier :capability :capability "resume" :text "session/resume with sessionId, cwd, and mcpServers: [] succeeds with a schema-valid ResumeSessionResponse obje"}
   {:id "ACP-RESUME-002" :tier :capability :capability "resume" :text "No session/update carrying conversation history (user_message_chunk, agent_message_chunk, agent_thought_chunk,"}
   {:id "ACP-LIST-001" :tier :capability :capability "list" :text "session/list with params: {} succeeds with a schema-valid ListSessionsResponse whose sessions field is present"}
   {:id "ACP-LIST-002" :tier :capability :capability "list" :text "session/list filtered by a cwd that no session uses returns sessions: [] (an empty array, never null, never an"}
   {:id "ACP-LIST-003" :tier :advisory :capability nil :text "session/list with a cursor the agent never issued SHOULD fail with -32602 (Invalid params). A success (the cur"}
   {:id "ACP-LIST-004" :tier :capability :capability "list" :text "session/list never returns a child session an Agent announced with subagent_update: a Client learns of childre"}
+  {:id "ACP-LIST-005" :tier :capability :capability "additionalDirectories" :text "Every entry of additionalDirectories in the SessionInfo objects session/list returns is an absolute path: the "}
   {:id "ACP-DELETE-001" :tier :capability :capability "delete" :text "session/delete for a session created earlier on the same connection succeeds with a schema-valid empty-object "}
   {:id "ACP-DELETE-002" :tier :advisory :capability nil :text "Deleting an already-deleted or never-created sessionId SHOULD succeed silently, rather than erroring."}
   {:id "ACP-DELETE-003" :tier :capability :capability "delete" :text "After a successful session/delete, the deleted sessionId does not appear in a subsequent session/list result ("}
@@ -184,18 +185,28 @@
   {:id "ACP-CLOSE-001" :tier :capability :capability "close" :text "session/close for an existing, idle session succeeds with a schema-valid empty-object result."}
   {:id "ACP-CLOSE-002" :tier :capability :capability "close" :text "session/close on a session with an in-flight session/prompt cancels the ongoing work as if session/cancel had "}
   {:id "ACP-CLOSE-003" :tier :advisory :capability nil :text "session/close is idempotent: closing a session this connection already closed, or one it never created, succee"}
+  {:id "ACP-TITLE-001" :tier :advisory :capability nil :text "session/set_title for a sessionId the agent never issued gets error -32002 with data.sessionId set to the requ"}
+  {:id "ACP-TITLE-002" :tier :advisory :capability nil :text "On a session the agent has just renamed successfully on this connection, session/set_title with title: \"\" is r"}
+  {:id "ACP-TITLE-003" :tier :capability :capability "title" :text "session/set_title on a session that exists but is not active on the connection (created, then closed, and stil"}
+  {:id "ACP-TITLE-004" :tier :capability :capability "title" :text "session/set_title with a valid title on a session created on this connection either fails with an error (the a"}
+  {:id "ACP-TITLE-005" :tier :capability :capability "title" :text "After two successful session/set_title calls with different titles, the session's entry in a subsequent sessio"}
+  {:id "ACP-TITLE-006" :tier :advisory :capability nil :text "After session/set_title succeeds, the agent SHOULD NOT replace the title with one it generates, and SHOULD dis"}
+  {:id "ACP-TITLE-007" :tier :advisory :capability nil :text "A session/set_title that lands mid-turn does not affect the turn: the prompt still completes with a result who"}
   {:id "ACP-ADDDIRS-001" :tier :capability :capability "additionalDirectories" :text "session/new with an absolute additionalDirectories entry is accepted."}
-  {:id "ACP-SYSPROMPT-001" :tier :capability :capability "systemPrompt" :text "session/new with systemPrompt: {mode: \"append\", content: [<text block>]} succeeds with a schema-valid result"}
-  {:id "ACP-SYSPROMPT-002" :tier :capability :capability "systemPrompt" :text "session/new, and session/load/session/resume of an existing session (each "}
-  {:id "ACP-SYSPROMPT-003" :tier :capability :capability "systemPrompt" :text "session/new, and session/load/session/resume of an existing session (each "}
+  {:id "ACP-SYSPROMPT-001" :tier :capability :capability "systemPrompt" :text "session/new with systemPrompt: {mode: \"append\", content: [<text block>]} succeeds with a schema-valid result: "}
+  {:id "ACP-SYSPROMPT-002" :tier :capability :capability "systemPrompt" :text "session/new, and session/load/session/resume of an existing session (each also gated on its own capability, lo"}
+  {:id "ACP-SYSPROMPT-003" :tier :capability :capability "systemPrompt" :text "session/new, and session/load/session/resume of an existing session (each also gated on its own capability, lo"}
+  {:id "ACP-SYSPROMPT-004" :tier :advisory :capability nil :text "The error for a systemPrompt the agent cannot apply is -32602 (Invalid params), which the docs RECOMMEND for m"}
   {:id "ACP-MODES-001" :tier :capability :capability "inferred:modes" :text "When session/new returns a non-null modes, it validates against the schema and currentModeId refers to one of "}
   {:id "ACP-MODES-002" :tier :capability :capability "inferred:modes" :text "session/set_mode to a different modeId succeeds with a schema-valid SetSessionModeResponse. No echo notificati"}
   {:id "ACP-CONFIG-001" :tier :capability :capability "inferred:configOptions" :text "When session/new returns a non-null configOptions, every entry's currentValue is valid per its declared type: "}
-  {:id "ACP-CONFIG-002" :tier :capability :capability "inferred:configOptions" :text "session/set_config_option responds with a schema-valid result carrying the *complete* list of every "}
-  {:id "ACP-CONFIG-003" :tier :mandatory :capability nil :text "An agent MUST NOT include a type: \"boolean\" config option in any configOptions payload unless the client adv"}
+  {:id "ACP-CONFIG-002" :tier :capability :capability "inferred:configOptions" :text "session/set_config_option responds with a schema-valid result carrying the *complete* list of every previously"}
+  {:id "ACP-CONFIG-003" :tier :mandatory :capability nil :text "An agent MUST NOT include a type: \"boolean\" config option in any configOptions payload unless the client adver"}
   {:id "ACP-OPTIONS-001" :tier :capability :capability "options" :text "An agent that advertises sessionCapabilities.options supports session/options: session/options with an absolut"}
   {:id "ACP-OPTIONS-002" :tier :capability :capability "options" :text "session/options MUST NOT create a session, send a session/update notification or add an entry to session/list."}
-  {:id "ACP-OPTIONS-003" :tier :capability :capability "options" :text "session/options with a sessionId the agent never issued fails with an error rather than a result. The docs giv"}
+  {:id "ACP-OPTIONS-003" :tier :capability :capability "options" :text "session/options with a sessionId the agent never issued fails with an error rather than a result. The code is "}
+  {:id "ACP-OPTIONS-012" :tier :capability :capability "options" :text "session/options with the sessionId of a session that exists but is not active on the connection (created, then"}
+  {:id "ACP-OPTIONS-013" :tier :advisory :capability nil :text "The error answering session/options with a sessionId the agent never issued carries -32002 (Resource not found"}
   {:id "ACP-OPTIONS-009" :tier :advisory :capability nil :text "session/options with a sessionId SHOULD NOT connect to MCP servers (the request has no mcpServers, so an agent"}
   {:id "ACP-OPTIONS-004" :tier :capability :capability "options" :text "An initial configOptions entry that does not match the schema fails the setup request with -32602. Checked on "}
   {:id "ACP-OPTIONS-005" :tier :capability :capability "options" :text "Two initial configOptions entries with the same configId fail the setup request with -32602. Checked on sessio"}
@@ -208,22 +219,28 @@
   {:id "ACP-PROMPTCAP-002" :tier :capability :capability "audio" :text "When agentCapabilities.promptCapabilities.audio is true, a session/prompt containing an audio content block (A"}
   {:id "ACP-PROMPTCAP-003" :tier :capability :capability "embeddedContext" :text "When agentCapabilities.promptCapabilities.embeddedContext is true, a session/prompt containing a resource cont"}
   {:id "ACP-AUTH-001" :tier :advisory :capability nil :text "When initialize's authMethods is present, its entries' string ids are unique. Shape (array-ness, id/name prese"}
-  {:id "ACP-AUTH-002" :tier :mandatory :capability nil :text "No authMethods[*].type == \"terminal\" entry is advertised unless the client advertised clientCapabilities.aut"}
+  {:id "ACP-AUTH-002" :tier :mandatory :capability nil :text "No authMethods[*].type == \"terminal\" entry is advertised unless the client advertised clientCapabilities.auth."}
   {:id "ACP-AUTH-003" :tier :capability :capability "inferred:authMethods" :text "After a successful authenticate, session/new on the same connection does not fail with -32000 (authentication "}
-  {:id "ACP-AUTH-004" :tier :capability :capability "logout" :text ""}
+  {:id "ACP-AUTH-004" :tier :capability :capability "logout" :text "When agentCapabilities.auth.logout is advertised (object marker), logout succeeds with an object result. Nothi"}
   {:id "ACP-AUTH-005" :tier :advisory :capability nil :text "If initialize's authMethods is empty or absent, session/new does not fail with -32000 (authentication required"}
   {:id "ACP-AUTH-006" :tier :mandatory :capability nil :text "When the client advertises clientCapabilities.auth.terminal: true, the initialize result validates against the"}
-  {:id "ACP-AUTH-007" :tier :capability :capability "status" :text ""}
+  {:id "ACP-AUTH-007" :tier :capability :capability "status" :text "When agentCapabilities.auth.status is advertised (object marker), auth/status is accepted at any time after in"}
   {:id "ACP-AUTH-008" :tier :advisory :capability nil :text "When auth.status is advertised, the state in the auth/status result is one of authenticated, unauthenticated, "}
+  {:id "ACP-AUTH-009" :tier :advisory :capability nil :text "When auth.status is advertised and a successful authenticate changes the auth/status snapshot (unauthenticated"}
+  {:id "ACP-AUTH-010" :tier :advisory :capability nil :text "When auth.status is advertised, no two consecutive auth/status_update notifications on one connection carry eq"}
+  {:id "ACP-AUTH-011" :tier :advisory :capability nil :text "When auth/status reports not_required, session/new on the same connection does not fail with -32000 (authentic"}
+  {:id "ACP-AUTH-012" :tier :advisory :capability nil :text "When auth/status reports authenticated, accounts lists at least one entry and at least one entry has active: t"}
   {:id "ACP-CLIENTCAP-001" :tier :mandatory :capability nil :text "The agent MUST NOT call fs/read_text_file or fs/write_text_file during a session/prompt turn when the client d"}
   {:id "ACP-CLIENTCAP-002" :tier :mandatory :capability nil :text "The agent MUST NOT call any terminal/* method during a session/prompt turn when the client did not advertise c"}
   {:id "ACP-CLIENTCAP-003" :tier :mandatory :capability nil :text "The agent MUST NOT call elicitation/create during a session/prompt turn when the client did not advertise any "}
   {:id "ACP-CLIENTCAP-004" :tier :mandatory :capability nil :text "The agent MUST NOT send a notice session update unless the client advertised clientCapabilities.session.notice"}
   {:id "ACP-CLIENTCAP-005" :tier :mandatory :capability nil :text "The agent MUST NOT send compaction_update or compaction_summary_chunk unless the client advertised clientCapab"}
   {:id "ACP-CLIENTCAP-006" :tier :mandatory :capability nil :text "The agent MUST NOT send plan_update or plan_removed unless the client advertised clientCapabilities.plan -- ch"}
-  {:id "ACP-CLIENTCAP-007" :tier :mandatory :capability nil :text "The agent MUST NOT send subagent_update, session_message, or session_message_chunk, nor session content ({\"ty"}
+  {:id "ACP-CLIENTCAP-007" :tier :mandatory :capability nil :text "The agent MUST NOT send subagent_update, session_message, or session_message_chunk, nor session content ({\"typ"}
   {:id "ACP-CLIENTCAP-008" :tier :mandatory :capability nil :text "The agent MUST NOT send prompt_suggestions_update unless the client advertised clientCapabilities.session.prom"}
   {:id "ACP-CLIENTCAP-009" :tier :mandatory :capability nil :text "The agent MUST NOT send cursor_update unless the client advertised clientCapabilities.session.cursors (omittin"}
+  {:id "ACP-CLIENTCAP-010" :tier :mandatory :capability nil :text "The agent MUST NOT send session_rewound unless the client advertised clientCapabilities.session.rewind (omitti"}
+  {:id "ACP-CLIENTCAP-011" :tier :mandatory :capability nil :text "The agent MUST NOT advertise capabilities.rewind (present and not null) on a cursor in a cursor_update unless "}
   {:id "ACP-SUBAGENT-001" :tier :capability :capability "inferred:subagents" :text "The announcing subagent_update precedes every request or notification on a connection that advertised clientCa"}
   {:id "ACP-SUBAGENT-002" :tier :capability :capability "inferred:subagents" :text "A session tool-call content item (SessionReference) names a session already known: one the client created, or "}
   {:id "ACP-SUBAGENT-003" :tier :capability :capability "inferred:subagents" :text "A subagent_update never makes a session its own parent: update.sessionId differs from the sessionId of the ses"}
@@ -254,14 +271,29 @@
   {:id "ACP-CURSOR-002" :tier :mandatory :capability nil :text "A cursor_update whose anchor has a defined type (user_message, agent_message, agent_thought, session_message, "}
   {:id "ACP-CURSOR-003" :tier :capability :capability "fork" :text "session/fork with a cursorId the agent did not issue for that session is rejected with -32602: the agent does "}
   {:id "ACP-CURSOR-004" :tier :advisory :capability nil :text "The agent SHOULD use the same cursorId for the same position in every session/load. Two loads of the session o"}
+  {:id "ACP-FORK-001" :tier :capability :capability "fork" :text "session/fork without a cursorId succeeds. The probe forks an idle session the TCK created on the same connecti"}
+  {:id "ACP-FORK-002" :tier :capability :capability "fork" :text "The session a session/fork creates is active on the connection once the agent responds: a session/prompt on th"}
+  {:id "ACP-FORK-003" :tier :advisory :capability nil :text "session/fork of a sessionId the agent never issued gets error -32002 with data.sessionId set to the requested "}
+  {:id "ACP-FORK-004" :tier :advisory :capability nil :text "An agent that advertises sessionCapabilities.fork SHOULD also advertise loadSession, because session/resume do"}
+  {:id "ACP-FORK-005" :tier :advisory :capability nil :text "An agent that advertises sessionCapabilities.fork SHOULD announce a cursor with capabilities.fork for the end "}
+  {:id "ACP-FORK-006" :tier :capability :capability "fork" :text "session/fork does not change the source session. The probe forks a session after one prompt turn, sends a prom"}
+  {:id "ACP-FORK-007" :tier :capability :capability "fork" :text "The fork point of a session/fork at a cursor is fixed: forking at the cursor announced at the end of the first"}
+  {:id "ACP-REWIND-001" :tier :capability :capability "inferred:cursorRewind" :text "session/rewind with a cursorId the agent did not issue for that session, or at an announced cursor that does n"}
+  {:id "ACP-REWIND-002" :tier :capability :capability "inferred:cursorRewind" :text "A session/rewind at an announced cursor that advertises capabilities.rewind, when it succeeds, is preceded by "}
+  {:id "ACP-REWIND-003" :tier :capability :capability "inferred:cursorRewind" :text "Repeating a successful session/rewind for the same cursor is rejected with -32602: the rewind invalidates its "}
+  {:id "ACP-REWIND-004" :tier :capability :capability "inferred:cursorRewind" :text "After session_rewound, the agent MUST NOT send an update for a removed entity: a message, tool call or compact"}
+  {:id "ACP-QUOTA-001" :tier :capability :capability "quota" :text "When quota is advertised (object marker), quota/status sent with {} params after initialize is not answered -3"}
+  {:id "ACP-QUOTA-003" :tier :advisory :capability nil :text "The agent SHOULD NOT send a quota/status_update whose snapshot equals the previous quota/status_update on the "}
+  {:id "ACP-STATUS-001" :tier :advisory :capability nil :text "session/status for a sessionId the agent does not know gets error -32002 with data.sessionId set to the reques"}
   {:id "ACP-PERM-001" :tier :advisory :capability nil :text "After the client answers session/request_permission by selecting the offered reject_once option, the agent doe"}
   {:id "ACP-PERM-002" :tier :advisory :capability nil :text "After the client answers session/request_permission with a selected outcome whose optionId the agent never off"}
   {:id "ACP-EXT-001" :tier :mandatory :capability nil :text "A request to an unknown, _-prefixed custom method receives *some* response -- a result or any error, not neces"}
   {:id "ACP-EXT-002" :tier :advisory :capability nil :text "An unrecognized _-prefixed custom notification is ignored: the connection stays usable and a subsequent sessio"}
   {:id "ACP-META-001" :tier :advisory :capability nil :text "A session/prompt carrying _meta (including a traceparent key, reserved for trace context) is accepted and reso"}
-  {:id "ACP-ERROR-001" :tier :advisory :capability nil :text "Every error object's message is non-empty and free of embedded newlines (the schema says it \"should be limite"}
+  {:id "ACP-META-002" :tier :advisory :capability nil :text "Wherever the agent emits a _meta object (any depth outside another _meta) with a root traceparent, tracestate "}
+  {:id "ACP-ERROR-001" :tier :advisory :capability nil :text "Every error object's message is non-empty and free of embedded newlines (the schema says it \"SHOULD be limited"}
   {:id "ACP-ERROR-002" :tier :advisory :capability nil :text "A request with invalid params (session/new without the required cwd) yields error -32602 (Invalid params). SKI"}
-  {:id "ACP-ERROR-003" :tier :advisory :capability nil :text "session/prompt naming a session that does not exist, or that this connection "}
+  {:id "ACP-ERROR-003" :tier :advisory :capability nil :text "session/prompt naming a session that does not exist, or that this connection already closed (probed only when "}
   {:id "ACP-ERROR-004" :tier :advisory :capability nil :text "session/set_mode and session/set_config_option naming an unknown session, and session/load or session/resume o"}
   {:id "ACP-ERROR-005" :tier :advisory :capability nil :text "A request other than initialize sent before initialization (a valid session/new as the connection's first mess"}
   {:id "ACP-ERROR-006" :tier :advisory :capability nil :text "A stable capability-gated method the agent did not advertise (session/load without loadSession; session/list/r"}
@@ -271,9 +303,9 @@
   {:id "ACP-SCHEMA-002" :tier :advisory :capability nil :text "No agent-emitted spec object (a request/notification params, a successful response result, or an error object)"}
   {:id "ACP-STDERR-001" :tier :informational :capability nil :text "The byte count of stderr output observed during an ordinary exchange is reported for information only, never a"}
   {:id "ACP-INFO-PARSE-001" :tier :informational :capability nil :text "Behaviour on a malformed (non-JSON) stdin line is recorded -- reply -32700 with id: null, reply otherwise, or "}
-  {:id "ACP-INFO-INVALIDREQ-001" :tier :informational :capability nil :text "Behaviour on a syntactically-valid JSON value that is not a JSON-RPC envelope ({\"foo\": \"bar\"}) is recorded"}
+  {:id "ACP-INFO-INVALIDREQ-001" :tier :informational :capability nil :text "Behaviour on a syntactically-valid JSON value that is not a JSON-RPC envelope ({\"foo\": \"bar\"}) is recorded, sa"}
  ]
- ;; MCP conformance kit @modelcontextprotocol/conformance 0.2.0-alpha.12 (gitHead f44482ba17df816d3176962a11cdf36aec9bda00),
+ ;; MCP conformance kit @modelcontextprotocol/conformance 0.2.0 (gitHead 42652fa94e5797dab97380c765564ecb2d4ccbbe),
  ;; requirements/2026-07-28.yaml (frozen) and requirements/2025-11-25.yaml (reconstructed), MIT.
  ;; :sets {revision :required|:not-scored}; :reasons {revision reason} for not-scored rows. Ids are scenario names.
  :mcp [

@@ -1,6 +1,6 @@
 ;; The official 2026-07-28 schema examples, decoded with keyword keys.
 ;; Source: github.com/modelcontextprotocol/modelcontextprotocol commit
-;; 2bbace557bbf2cb5d03d6f9b48905415cd7607b0, schema/2026-07-28/examples/<Type>/<name>.json
+;; 450c57594cee209b626f2fa339f621eeb5caec3e, schema/2026-07-28/examples/<Type>/<name>.json
 ;; Key: "<Type>/<name>". Regenerate only on a spec bump.
 {"AudioContent/audio-wav-content"
  {:type "audio",
