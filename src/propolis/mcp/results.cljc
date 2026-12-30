@@ -23,7 +23,8 @@
                value that is not a map is carried as {:result v}; on
                2026-07-28 any JSON value is kept as is; before 2025-06-18 it
                is omitted (the field does not exist).
-  :error?      true for a tool that ran and failed (isError true).
+  :error?      true for a tool that ran and failed (isError true). The
+               tool's outputSchema does not apply to such a result.
   :meta        the result's _meta."
   ([revision content] (call-tool-result revision content {}))
   ([revision content {:keys [structured error? meta]}]
@@ -49,6 +50,15 @@
   ([revision tools] (list-tools-result revision tools {}))
   ([revision tools {:keys [next-cursor] :as opts}]
    (cond-> (-> {:tools (vec tools)} (complete revision) (cache revision opts))
+     next-cursor (assoc :nextCursor next-cursor))))
+
+(defn list-resources-result
+  "(revision, resources, opts) -> ListResourcesResult. resources are MCP
+  Resource maps; opts :next-cursor, plus the cache opts of
+  read-resource-result."
+  ([revision resources] (list-resources-result revision resources {}))
+  ([revision resources {:keys [next-cursor] :as opts}]
+   (cond-> (-> {:resources (vec resources)} (complete revision) (cache revision opts))
      next-cursor (assoc :nextCursor next-cursor))))
 
 (defn initialize-result

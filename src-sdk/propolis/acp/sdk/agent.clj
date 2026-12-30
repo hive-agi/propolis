@@ -1,6 +1,6 @@
 (ns propolis.acp.sdk.agent
   "Thin adapter: a propolis.acp.v1 agent implementation (the role ports) ->
-  an AcpAsyncAgent of the official java-sdk (acp-core 0.81.0). JVM only;
+  an AcpAsyncAgent of the official java-sdk (acp-core 0.84.0). JVM only;
   lives under the :sdk alias. This is what hive-agent calls.
 
   API:
@@ -22,7 +22,10 @@
   - honest capabilities: agentCapabilities come from the ports the impl
     satisfies (propolis.capability/acp-agent-capabilities); a handler is
     registered with the SDK only for a port the impl implements, so an
-    unimplemented method answers -32601 from the SDK itself;
+    unimplemented method answers -32601 from the SDK itself. acp-core 0.84.0
+    can route neither session/options, session/set_title nor auth/status, so
+    IAcpSessionOptions, IAcpSessionTitler and IAcpAuthStatus are neither
+    served nor advertised here;
   - cancel: session/cancel reaches the turn through PromptContext.whenCancelled,
     which calls the impl's IAcpPrompter cancel; a turn that was cancelled
     always answers stopReason cancelled, whatever the impl returned.
@@ -76,13 +79,19 @@
 
 (defn agent-capabilities
   "impl -> AgentCapabilities map: the port-derived flags win over anything
-  the impl's own initialize claims for them."
+  the impl's own initialize claims for them. Only what this adapter serves is
+  advertised: never options, title or auth.status, which acp-core 0.84.0
+  cannot route, and auth.logout only when impl satisfies IAcpAuthenticator."
   [impl claimed]
   (let [derived (capability/acp-agent-capabilities impl)
-        sc (:sessionCapabilities derived)]
+        sc (dissoc (:sessionCapabilities derived) :options :title)
+        auth (cond-> (dissoc (:auth claimed) :status)
+               (not (satisfies? ports/IAcpAuthenticator impl)) (dissoc :logout))]
     (cond-> (merge claimed (select-keys derived [:loadSession]))
       (seq sc) (assoc :sessionCapabilities sc)
-      (empty? sc) (dissoc :sessionCapabilities))))
+      (empty? sc) (dissoc :sessionCapabilities)
+      (seq auth) (assoc :auth auth)
+      (empty? auth) (dissoc :auth))))
 
 (defn initialize-response
   "InitializeRequest map -> InitializeResponse map, honest by construction."

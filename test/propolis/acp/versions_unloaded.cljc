@@ -3,8 +3,8 @@
   the suite loads every namespace into one JVM, so versions_test runs this
   file in a JVM of its own. It also runs directly:
 
-    bb -Sdeps '{:deps {metosin/malli {:mvn/version \"0.20.3\"}}}' \\
-       -cp src:test -m propolis.acp.versions-unloaded
+    bb -Sdeps '{:paths [\"src\" \"test\"] :deps {metosin/malli {:mvn/version \"0.20.3\"}}}' \\
+       -m propolis.acp.versions-unloaded
 
   Exits non-zero on any failure."
   (:require [clojure.test :as t :refer [deftest is]]

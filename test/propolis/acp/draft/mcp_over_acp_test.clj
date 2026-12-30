@@ -1,6 +1,6 @@
 (ns propolis.acp.draft.mcp-over-acp-test
   "The DRAFT MCP-over-ACP binding against the unstable upstream schema
-  (schema.unstable.json, release schema-v1.35.0) and the RFD's examples."
+  (schema.unstable.json, release schema-v1.39.1) and the RFD's examples."
   (:require [clojure.edn :as edn]
             [clojure.test :refer [deftest is testing]]
             [clojure.test.check.clojure-test :refer [defspec]]
@@ -59,15 +59,18 @@
                   (mcp-acp/error-carrier {:code -32602 :message "Unknown tool" :data {:name "echo"}}))))
 
 (deftest binding-errors-are-the-rfd-table
-  (is (= #{-32602 -32800 -33000 -33001 -33002} (set (map :code (vals mcp-acp/binding-errors)))))
-  (testing "the two codes it shares with ACP agree with propolis.core.errors"
-    (doseq [kw [:jsonrpc/invalid-params :acp/request-cancelled]]
-      (is (= (errors/code-of kw) (get-in mcp-acp/binding-errors [kw :code])) (str kw))))
-  (testing "the new codes are outside MCP's reserved -32000..-32019 and unknown to the ACP table"
-    (doseq [code [-33000 -33001 -33002]]
-      (is (not (<= -32019 code -32000)))
-      (is (nil? (errors/kind-of :acp code)))))
-  (is (= {:propolis/error :acp.mcp/server-unavailable :code -33001 :message "Server registration unavailable"}
+  (is (= {:jsonrpc/invalid-params -32602 :acp/request-cancelled -32800 :acp.mcp/resource-limit -32004
+          :acp.mcp/server-unavailable -32002 :acp.mcp/backend-failed -32603}
+         (update-vals mcp-acp/binding-errors :code)))
+  (testing "the codes it shares with ACP agree with propolis.core.errors"
+    (doseq [[ours theirs] {:jsonrpc/invalid-params :jsonrpc/invalid-params
+                           :acp/request-cancelled :acp/request-cancelled
+                           :acp.mcp/server-unavailable :acp/resource-not-found
+                           :acp.mcp/backend-failed :jsonrpc/internal-error}]
+      (is (= (errors/code-of theirs) (get-in mcp-acp/binding-errors [ours :code])) (str ours))))
+  (testing "-32004 (Overloaded) is unstable: the stable ACP table does not name it"
+    (is (nil? (errors/kind-of :acp -32004))))
+  (is (= {:propolis/error :acp.mcp/server-unavailable :code -32002 :message "Server registration unavailable"}
          (mcp-acp/binding-error :acp.mcp/server-unavailable)))
   (is (nil? (mcp-acp/binding-error :acp/unknown)))
   (is (= [{:sid "x"}] (:data (mcp-acp/binding-error :acp.mcp/server-unavailable {:data [{:sid "x"}]})))))
@@ -98,4 +101,4 @@
     (is (= "hi" (get-in ok [:result :content 0 :text])))
     (is (every? #(m/validate mcp-acp/MessageMcpNotification %) @sent))
     (is (= ["r1"] (map :requestId @sent)))
-    (is (= -33001 (:code miss)))))
+    (is (= -32002 (:code miss)))))

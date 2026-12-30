@@ -2,8 +2,8 @@
   "Runs the ACP version tests on the runtime that loads this file, for the
   runtimes `clojure -M:test` does not cover:
 
-    bb -Sdeps '{:deps {metosin/malli {:mvn/version \"0.20.3\"}}}' \\
-       -cp src:resources:test:dev -m acp-runtimes
+    bb -Sdeps '{:paths [\"src\" \"test\" \"dev\"] :deps {metosin/malli {:mvn/version \"0.20.3\"}}}' \\
+       -m acp-runtimes
     clojure -Sdeps '{:aliases {:cljs {:extra-paths [\"test\" \"dev\"]
                                       :extra-deps {org.clojure/clojurescript {:mvn/version \"1.12.145\"}
                                                    org.clojure/test.check {:mvn/version \"1.1.3\"}}}}}' \\

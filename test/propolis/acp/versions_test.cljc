@@ -17,7 +17,9 @@
   [{} nil
    (reify acp/IAcpSessionCatalog)
    (reify acp/IAcpSessionRestore)
-   (reify acp/IAcpSessionCatalog acp/IAcpSessionRestore)])
+   (reify acp/IAcpSessionCatalog acp/IAcpSessionRestore)
+   (reify acp/IAcpSessionOptions acp/IAcpSessionTitler)
+   (reify acp/IAcpAuthStatus)])
 
 (def client-impls
   [{} nil
@@ -63,7 +65,9 @@
                                :let [n (str s)]
                                :when (and (re-find #"^[A-Z]" n) (not (helpers n)))]
                            [(if (= "ErrorObject" n) "Error" n) @v]))]
-       (is (= ours (versions/type-schemas))))))
+       (is (= (sort (keys ours)) (sort (keys (versions/type-schemas)))))
+       (doseq [[n schema] ours]
+         (is (identical? schema (versions/type-schema n)) n)))))
 
 (deftest an-unregistered-version-is-refused
   (is (= [1 2] (versions/known-versions)))

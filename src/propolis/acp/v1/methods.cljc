@@ -1,10 +1,11 @@
 (ns propolis.acp.v1.methods
   "ACP protocol-v1 JSON-RPC method names as closed data. Source: the ACP v1
   schema, cross-checked against the official java-sdk constants
-  (com.agentclientprotocol.sdk.spec.AcpSchema/METHOD_*, acp-core 0.81.0) by
-  propolis.acp.sdk.codec-test/methods-match-the-sdk in test-sdk, and against
+  (com.agentclientprotocol.sdk.spec.AcpSchema/METHOD_*, acp-core 0.84.0) by
+  propolis.acp.sdk.codec-test/methods-match-the-sdk in test-sdk, which names
+  the methods that SDK release lacks, and against
   schema/v1/meta.json (agentMethods, clientMethods, protocolMethods) plus
-  meta.unstable.json (session/fork, providers/*) of release schema-v1.35.0.
+  meta.unstable.json (session/fork, providers/*) of release schema-v1.39.1.
   No SDK here.
 
   :side says who SERVES the method: :agent methods an editor calls on the
@@ -33,6 +34,9 @@
    :session/prompt             {:method "session/prompt"             :side :agent  :kind :request}
    :session/set-mode           {:method "session/set_mode"           :side :agent  :kind :request}
    :session/set-config-option  {:method "session/set_config_option"  :side :agent  :kind :request}
+   :session/options            {:method "session/options"            :side :agent  :kind :request}
+   :session/set-title          {:method "session/set_title"          :side :agent  :kind :request}
+   :auth/status                {:method "auth/status"                :side :agent  :kind :request}
    :session/cancel             {:method "session/cancel"             :side :agent  :kind :notification}
    :providers/list             {:method "providers/list"             :side :agent  :kind :request}
    :providers/set              {:method "providers/set"              :side :agent  :kind :request}
@@ -48,6 +52,7 @@
    :terminal/kill              {:method "terminal/kill"              :side :client :kind :request}
    :elicitation/create         {:method "elicitation/create"         :side :client :kind :request}
    :elicitation/complete       {:method "elicitation/complete"       :side :client :kind :notification}
+   :auth/status-update         {:method "auth/status_update"         :side :client :kind :notification}
    :$/cancel-request           {:method "$/cancel_request"           :side :both   :kind :notification}})
 
 (defn method-name "kw -> wire method name, or nil." [kw] (get-in methods [kw :method]))

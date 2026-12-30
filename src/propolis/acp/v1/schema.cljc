@@ -2,8 +2,8 @@
   "ACP protocol-v1 wire shapes as malli schemas: the decoded maps the
   propolis.acp.v1 ports take and return (camelCase keyword keys, string enum
   values, `:_meta` for the schema's _meta). Hand-written from the ACP v1
-  schema (schema/v1/schema.json, release schema-v1.35.0); the java-sdk
-  records (acp-core 0.81.0) are the oracle in test-sdk, and
+  schema (schema/v1/schema.json, release schema-v1.39.1); the java-sdk
+  records (acp-core 0.84.0) are the oracle in test-sdk, and
   test/golden/acp-upstream holds the upstream property and required sets the
   shape test compares against.
 
@@ -18,7 +18,8 @@
   Sections: leaves; ContentBlock; tool calls, plans, commands, config
   options; SessionUpdate and SessionNotification; initialize and
   capabilities; session setup (new, load, resume, list, close, delete,
-  set_mode, set_config_option); prompt and cancel; authenticate and logout;
+  set_mode, set_config_option, options, set_title); prompt and cancel;
+  authenticate, logout and auth status;
   the client methods an agent calls (session/request_permission, fs/*,
   terminal/*, elicitation/*); $/cancel_request.")
 
@@ -27,7 +28,7 @@
 
 (def session-update-kinds
   "SessionUpdate discriminators (the `sessionUpdate` member), in the order of
-  schema.json SessionUpdate.oneOf (release schema-v1.35.0)."
+  schema.json SessionUpdate.oneOf (release schema-v1.39.1)."
   ["user_message_chunk" "agent_message_chunk" "agent_thought_chunk"
    "tool_call" "tool_call_update" "plan" "plan_update" "plan_removed"
    "available_commands_update" "current_mode_update" "config_option_update"
@@ -61,6 +62,14 @@
 (def system-prompt-modes ["append" "override"])
 (def subagent-states "StateUpdate discriminators (`state`) of subagent_update." ["running" "idle" "requires_action" "unknown"])
 (def idle-stop-reasons "IdleStateUpdate.stopReason named values: the five StopReasons and \"error\"." (conj stop-reasons "error"))
+(def config-option-categories
+  "SessionConfigOptionCategory named values. A client must not need one to
+  work; a name that begins with _ is free for custom use."
+  ["mode" "model" "model_config" "speed" "thought_level"])
+(def auth-states
+  "AuthState named values. A client treats a value it does not know as
+  \"unknown\"."
+  ["authenticated" "unauthenticated" "not_required" "unknown"])
 
 ;; ---------------------------------------------------------------------------
 ;; Leaves
@@ -188,7 +197,7 @@
 (def SessionConfigOption
   [:multi {:dispatch :type}
    ["select" [:map [:type [:= "select"]] [:id :string] [:name :string]
-              [:description {:optional true} :string] [:category {:optional true} :string]
+              [:description {:optional true} :string] [:category {:optional true} (open-enum config-option-categories)]
               [:currentValue :string]
               [:options [:or
                          [:vector {:gen/max 2} SessionConfigSelectOption]
@@ -196,7 +205,7 @@
                           [:map [:group :string] [:name :string]
                            [:options [:vector {:gen/max 2} SessionConfigSelectOption]]]]]]]]
    ["boolean" [:map [:type [:= "boolean"]] [:id :string] [:name :string]
-               [:description {:optional true} :string] [:category {:optional true} :string]
+               [:description {:optional true} :string] [:category {:optional true} (open-enum config-option-categories)]
                [:currentValue :boolean]]]])
 
 ;; ---------------------------------------------------------------------------
@@ -330,13 +339,34 @@
    [:clientInfo {:optional true} Implementation]
    meta-entry])
 
+(def SessionOptionsCapabilities "Presence advertises session/options." Present)
+
+(def SessionTitleCapabilities "Presence advertises session/set_title." Present)
+
+(def AuthStatusCapabilities "Presence advertises auth/status." Present)
+
+(def AgentAuthCapabilities
+  "AgentCapabilities.auth: status advertises auth/status, logout advertises
+  logout."
+  [:map
+   [:status {:optional true} AuthStatusCapabilities]
+   [:logout {:optional true} Present]
+   meta-entry])
+
 (def SessionCapabilities
-  "Each present member is an (empty) object: presence advertises it."
+  "Each present member is an object: presence advertises it. fork is unstable
+  upstream. An agent that advertises options serves session/options and
+  accepts configOptions on every session setup method it supports."
   (let [present [:map {:closed true}]]
     [:map
      [:list {:optional true} present] [:close {:optional true} present]
      [:resume {:optional true} present] [:delete {:optional true} present]
-     [:fork {:optional true} present]]))
+     [:fork {:optional true} present]
+     [:additionalDirectories {:optional true} Present]
+     [:systemPrompt {:optional true} Present]
+     [:options {:optional true} SessionOptionsCapabilities]
+     [:title {:optional true} SessionTitleCapabilities]
+     meta-entry]))
 
 (def AgentCapabilities
   [:map
@@ -347,6 +377,7 @@
    [:mcpCapabilities {:optional true}
     [:map [:http {:optional true} :boolean] [:sse {:optional true} :boolean]]]
    [:sessionCapabilities {:optional true} SessionCapabilities]
+   [:auth {:optional true} AgentAuthCapabilities]
    meta-entry])
 
 (def AuthMethod
@@ -365,7 +396,7 @@
 
 ;; ---------------------------------------------------------------------------
 ;; Session setup: new, load, resume, list, close, delete, set_mode,
-;; set_config_option
+;; set_config_option, options, set_title
 
 (def NameValue [:map [:name :string] [:value :string]])
 (def EnvVariable [:map [:name :string] [:value :string] meta-entry])
@@ -385,10 +416,23 @@
   overriding, the agent's own."
   [:map [:mode (open-enum system-prompt-modes)] [:content content-blocks] meta-entry])
 
+(def InitialSessionConfigOption
+  "One initial config option value of a session setup request: the params of
+  session/set_config_option without sessionId. An agent ignores an entry it
+  cannot apply and answers -32602 when two entries name the same configId."
+  [:multi {:dispatch #(if (= "boolean" (:type %)) :boolean :value-id)}
+   [:boolean [:map [:configId :string] [:type [:= "boolean"]] [:value :boolean] meta-entry]]
+   [:value-id [:map [:configId :string] [:value :string] meta-entry]]])
+
+(def ^:private initial-options
+  "Sent only to an agent that advertises sessionCapabilities.options."
+  [:configOptions {:optional true} [:vector {:gen/max 2} InitialSessionConfigOption]])
+
 (def NewSessionRequest
   [:map [:cwd :string] [:mcpServers mcp-servers]
    [:additionalDirectories {:optional true} directories]
    [:systemPrompt {:optional true} SystemPrompt]
+   initial-options
    meta-entry])
 
 (def SessionModeState
@@ -406,6 +450,7 @@
   [:map [:sessionId :string] [:cwd :string] [:mcpServers mcp-servers]
    [:additionalDirectories {:optional true} directories]
    [:systemPrompt {:optional true} SystemPrompt]
+   initial-options
    meta-entry])
 
 (def ^:private restored-session
@@ -421,6 +466,7 @@
    [:mcpServers {:optional true} mcp-servers]
    [:additionalDirectories {:optional true} directories]
    [:systemPrompt {:optional true} SystemPrompt]
+   initial-options
    meta-entry])
 
 (def ResumeSessionResponse restored-session)
@@ -462,6 +508,25 @@
 (def SetSessionConfigOptionResponse
   [:map [:configOptions [:vector {:gen/max 2} SessionConfigOption]] meta-entry])
 
+(def SessionOptionsRequest
+  "session/options: which config options a session would start with. sessionId
+  names an existing session and is sent only when the agent supports
+  session/load or session/resume."
+  [:map [:cwd :string]
+   [:additionalDirectories {:optional true} directories]
+   [:sessionId {:optional true} :string]
+   meta-entry])
+
+(def SessionOptionsResponse
+  "A snapshot: the setup response has the values a session really starts with."
+  restored-session)
+
+(def SetSessionTitleRequest [:map [:sessionId :string] [:title :string] meta-entry])
+
+(def SetSessionTitleResponse
+  "title is the one the agent stored, which can differ from the one sent."
+  [:map [:title :string] meta-entry])
+
 ;; ---------------------------------------------------------------------------
 ;; session/prompt, session/cancel
 
@@ -474,12 +539,36 @@
 (def CancelNotification [:map [:sessionId :string] meta-entry])
 
 ;; ---------------------------------------------------------------------------
-;; authenticate, logout
+;; authenticate, logout, auth/status, auth/status_update
 
 (def AuthenticateRequest [:map [:methodId :string] meta-entry])
 (def AuthenticateResponse EmptyResponse)
 (def LogoutRequest [:map meta-entry])
 (def LogoutResponse EmptyResponse)
+
+(def AuthAccount
+  "An account or credential the agent has configured, for display only: no
+  member may hold a secret or serve as a stable identifier."
+  [:map [:label :string]
+   [:description {:optional true} :string]
+   [:active {:optional true} :boolean]
+   [:name {:optional true} :string]
+   [:email {:optional true} :string]
+   [:organization {:optional true} :string]
+   meta-entry])
+
+(def AuthStatusRequest [:map meta-entry])
+
+(def AuthStatusResponse
+  "Whether the user must sign in before a session can start. Absent and empty
+  accounts mean the same."
+  [:map [:state (open-enum auth-states)]
+   [:accounts {:optional true} [:vector {:gen/max 2} AuthAccount]]
+   meta-entry])
+
+(def AuthStatusUpdateNotification
+  "auth/status_update, agent to client: the whole new status."
+  AuthStatusResponse)
 
 ;; ---------------------------------------------------------------------------
 ;; Client methods: session/request_permission
@@ -661,6 +750,10 @@
    "session/prompt"             {:params PromptRequest :result PromptResponse}
    "session/set_mode"           {:params SetSessionModeRequest :result SetSessionModeResponse}
    "session/set_config_option"  {:params SetSessionConfigOptionRequest :result SetSessionConfigOptionResponse}
+   "session/options"            {:params SessionOptionsRequest :result SessionOptionsResponse}
+   "session/set_title"          {:params SetSessionTitleRequest :result SetSessionTitleResponse}
+   "auth/status"                {:params AuthStatusRequest :result AuthStatusResponse}
+   "auth/status_update"         {:params AuthStatusUpdateNotification}
    "session/cancel"             {:params CancelNotification}
    "session/update"             {:params SessionNotification}
    "session/request_permission" {:params RequestPermissionRequest :result RequestPermissionResponse}

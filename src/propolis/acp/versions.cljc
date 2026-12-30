@@ -157,9 +157,15 @@
 ;; Version 1
 
 (def ^:private v1-types
-  {"AgentCapabilities" v1/AgentCapabilities
+  {"AgentAuthCapabilities" v1/AgentAuthCapabilities
+   "AgentCapabilities" v1/AgentCapabilities
    "Annotations" v1/Annotations
+   "AuthAccount" v1/AuthAccount
    "AuthMethod" v1/AuthMethod
+   "AuthStatusCapabilities" v1/AuthStatusCapabilities
+   "AuthStatusRequest" v1/AuthStatusRequest
+   "AuthStatusResponse" v1/AuthStatusResponse
+   "AuthStatusUpdateNotification" v1/AuthStatusUpdateNotification
    "AuthenticateRequest" v1/AuthenticateRequest
    "AuthenticateResponse" v1/AuthenticateResponse
    "AvailableCommand" v1/AvailableCommand
@@ -186,6 +192,7 @@
    "EnvVariable" v1/EnvVariable
    "Error" v1/ErrorObject
    "Implementation" v1/Implementation
+   "InitialSessionConfigOption" v1/InitialSessionConfigOption
    "InitializeRequest" v1/InitializeRequest
    "InitializeResponse" v1/InitializeResponse
    "KillTerminalRequest" v1/KillTerminalRequest
@@ -221,11 +228,17 @@
    "SessionInfo" v1/SessionInfo
    "SessionModeState" v1/SessionModeState
    "SessionNotification" v1/SessionNotification
+   "SessionOptionsCapabilities" v1/SessionOptionsCapabilities
+   "SessionOptionsRequest" v1/SessionOptionsRequest
+   "SessionOptionsResponse" v1/SessionOptionsResponse
+   "SessionTitleCapabilities" v1/SessionTitleCapabilities
    "SessionUpdate" v1/SessionUpdate
    "SetSessionConfigOptionRequest" v1/SetSessionConfigOptionRequest
    "SetSessionConfigOptionResponse" v1/SetSessionConfigOptionResponse
    "SetSessionModeRequest" v1/SetSessionModeRequest
    "SetSessionModeResponse" v1/SetSessionModeResponse
+   "SetSessionTitleRequest" v1/SetSessionTitleRequest
+   "SetSessionTitleResponse" v1/SetSessionTitleResponse
    "StateUpdate" v1/StateUpdate
    "SubagentSessionCapabilities" v1/SubagentSessionCapabilities
    "SystemPrompt" v1/SystemPrompt

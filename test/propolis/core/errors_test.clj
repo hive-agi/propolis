@@ -72,12 +72,15 @@
                                    :revisions #{"2024-11-05" "2025-03-26" "2025-06-18" "2025-11-25"}}
           :mcp/url-elicitation-required {:code -32042 :message "URL elicitation required" :revisions #{"2025-11-25"}}
           :mcp/header-mismatch {:code -32020 :message "Header mismatch" :http 400 :revisions #{"2026-07-28"}}
-          :mcp/missing-required-client-capability {:code -32021 :message "Missing required client capability" :revisions #{"2026-07-28"}}
-          :mcp/unsupported-protocol-version {:code -32022 :message "Unsupported protocol version" :revisions #{"2026-07-28"}}}
+          :mcp/missing-required-client-capability {:code -32021 :message "Missing required client capability" :http 400 :revisions #{"2026-07-28"}}
+          :mcp/unsupported-protocol-version {:code -32022 :message "Unsupported protocol version" :http 400 :revisions #{"2026-07-28"}}}
          errors/mcp-errors))
   (testing "2026-07-28 allocates MCP codes from -32020 toward -32099"
     (is (every? #(<= -32099 (:code %) -32020)
                 (keep (fn [[_ v]] (when ((:revisions v) "2026-07-28") v)) errors/mcp-errors))))
+  (testing "-32000 to -32019 is a legacy range: only -32002 has a meaning across implementations"
+    (is (= #{-32002} (into #{} (comp (map :code) (filter #(<= -32019 % -32000))) (vals errors/mcp-errors))))
+    (is (every? nil? (map #(errors/kind-of :mcp %) (remove #{-32002} (range -32019 -31999))))))
   (testing "no MCP code collides with a JSON-RPC reserved code"
     (is (empty? (filter (set (map :code (vals errors/jsonrpc-errors))) (map :code (vals errors/mcp-errors)))))))
 

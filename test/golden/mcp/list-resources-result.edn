@@ -1,0 +1,59 @@
+{"2024-11-05 cached"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2024-11-05 cursor"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}],
+  :nextCursor "c2"},
+ "2024-11-05 plain"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2025-03-26 cached"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2025-03-26 cursor"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}],
+  :nextCursor "c2"},
+ "2025-03-26 plain"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2025-06-18 cached"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2025-06-18 cursor"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}],
+  :nextCursor "c2"},
+ "2025-06-18 plain"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2025-11-25 cached"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2025-11-25 cursor"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}],
+  :nextCursor "c2"},
+ "2025-11-25 plain"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}]},
+ "2026-07-28 cached"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}],
+  :resultType "complete",
+  :ttlMs 60000,
+  :cacheScope "public"},
+ "2026-07-28 cursor"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}],
+  :resultType "complete",
+  :ttlMs 0,
+  :cacheScope "private",
+  :nextCursor "c2"},
+ "2026-07-28 plain"
+ {:resources
+  [{:uri "file:///a.txt", :name "a.txt", :mimeType "text/plain"}],
+  :resultType "complete",
+  :ttlMs 0,
+  :cacheScope "private"}}
