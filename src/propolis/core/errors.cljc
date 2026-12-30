@@ -42,10 +42,12 @@
    {:code -32009 :http 400 :grpc "FAILED_PRECONDITION" :reason "VERSION_NOT_SUPPORTED" :message "The requested A2A version is not supported"}})
 
 (def acp-errors
-  "ACP v1 codes beyond the JSON-RPC set."
+  "ACP codes beyond the JSON-RPC set. -32022 is of protocol version 2 (a
+  prerelease), the others are of version 1."
   {:acp/auth-required      {:code -32000 :message "Authentication required"}
    :acp/resource-not-found {:code -32002 :message "Resource not found"}
-   :acp/request-cancelled  {:code -32800 :message "Request cancelled"}})
+   :acp/request-cancelled  {:code -32800 :message "Request cancelled"}
+   :acp/unsupported-protocol-version {:code -32022 :message "Unsupported protocol version"}})
 
 (def mcp-errors
   "MCP codes beyond the JSON-RPC set. :revisions is the set of dated revisions

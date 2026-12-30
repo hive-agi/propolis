@@ -82,6 +82,10 @@
  {:propolis/error :acp/resource-not-found,
   :code -32002,
   :message "Resource not found"},
+ ":acp/unsupported-protocol-version"
+ {:propolis/error :acp/unsupported-protocol-version,
+  :code -32022,
+  :message "Unsupported protocol version"},
  ":jsonrpc/internal-error"
  {:propolis/error :jsonrpc/internal-error,
   :code -32603,

@@ -27,12 +27,12 @@ v0.1.2, `propolis.acp.sdk.*` over the official ACP java-sdk.
 
 ## Install
 
-Latest release: `0.1.9` (tag `v0.1.9`).
+Latest release: `0.1.10` (tag `v0.1.10`).
 
 The cljc core (clojure + malli only):
 
 ```clojure
-io.github.hive-agi/propolis {:mvn/version "0.1.9"}
+io.github.hive-agi/propolis {:mvn/version "0.1.10"}
 ```
 
 The SDK layer ships in the same jar (`version.edn` `:src-dirs` is `src`,
@@ -98,6 +98,52 @@ every request's `_meta`) from the same code:
             {:content [] :structuredContent [1]})                    ;=> false, an object before 2026-07-28
 ```
 
+### ACP by protocol version
+
+`propolis.acp.versions` answers per protocol version. Without a version you
+get stable version 1. Version 2 is a beta upstream: requiring its draft
+namespace opts in, and until then it is refused, never replaced by version 1.
+
+```clojure
+(require '[propolis.acp.versions :as versions])
+
+(versions/by-name "session/load")                  ;=> :session/load
+(versions/negotiate 2)                             ;=> 1, what a version 1 agent answers
+(:data (versions/method-schema 2 "session/new"))   ;=> {:requested 2 :supported [1]}
+
+(require 'propolis.acp.draft.v2)                   ; DRAFT, NOT STABLE
+
+(versions/by-name 2 "auth/login")                  ;=> :auth/login
+(versions/agent-capabilities 2 {"auth/status" identity}) ;=> {:auth {:status {}}}
+
+;; Agent: the versions it serves, and the protocolVersion of the request.
+(versions/negotiate [1 2] 2)                       ;=> 2
+(versions/negotiate [1 2] 1)                       ;=> 1
+(:data (versions/negotiate [2] 1))                 ;=> {:requested 1 :supported [2]}
+
+;; Client: it asked for 2, its latest. Is the answered version one of its own?
+(contains? #{1 2} (:protocolVersion {:protocolVersion 1})) ;=> true, go on with version 1
+```
+
+Name the versions your agent serves. `known-versions` is no substitute: it
+lists what the whole process has loaded, so any library that loads the draft
+would make your agent answer 2.
+
+A client that does not support the answered version closes the connection, or
+sends `initialize` again with a lower version it supports. A version 1 agent
+does not find `clientCapabilities` in a version 2 request, so file system,
+terminal and terminal authentication support are lost on that connection. A
+client that needs them opens a new connection with a version 1 `initialize`.
+
+Mind the version argument. Without it the answer is that of version 1:
+`(by-name 2)` looks for a version 1 method called 2, and
+`(agent-capabilities 2)` derives from the value 2. An implementation belongs to
+its version too: version 2 derives capabilities from a map of handlers, so a
+value of the version 1 ports gives `{}` there.
+
+`(versions/method-schema 2 wire-name)` and `(versions/type-schema 2 name)`
+give the malli schemas, by the names of the published `schema.json`.
+
 Runnable examples, each with a test that runs it:
 
 | example | run |
@@ -114,6 +160,11 @@ or table row may be added but never removed, renamed or narrowed.
 `freeze-policy.edn` states this and `clojure -T:build freeze-check` enforces
 it before every release. A deliberate break needs a `BREAKING-CHANGE:` marker
 and a new minor line.
+
+Draft namespaces (`propolis.acp.draft.*`) follow a prerelease. Their vars obey
+the rule above, because `freeze-check` has no exemption. The rows version 2
+registers (method keywords, wire names, type names, schemas) do not: they
+follow the schema release that `propolis.acp.draft.v2/schema-release` names.
 
 What ships: every namespace under `src/` and `src-sdk/` is in the published
 jar (`version.edn` `:src-dirs`). Vars marked private (`defn-`, `^:private`)
@@ -139,6 +190,8 @@ is 0.0.9, so the first release is 0.1.0. Nobody tags or deploys by hand.
 | `propolis.core.ports` | `IAgentDescriptor`, `IContentCodec` |
 | `propolis.a2a.v1.ports` | `IA2AMessageSender` `IA2AStreamer` `IA2ATaskReader` `IA2ATaskCanceller` `IA2APushConfigs` `IA2AExtendedCard`; client side `IA2ARemote` `IA2APushReceiver` |
 | `propolis.acp.v1.ports` | agent side `IAcpInitializer` `IAcpSessions` `IAcpSessionRestore` `IAcpSessionCatalog` `IAcpPrompter` `IAcpConfigurable` `IAcpAuthenticator` `IAcpSessionOptions` `IAcpSessionTitler` `IAcpAuthStatus`; client side `IAcpPermissionGate` `IAcpFileSystem` `IAcpTerminals` `IAcpElicitor` `IAcpAuthStatusListener` |
+| `propolis.acp.versions` | ACP by protocol version, stable version 1 when none is named: `method-table`, `method-schemas`, `type-schemas` and the lookups `by-name`, `method-schema`, `type-schema`; `agent-capabilities`, `client-capabilities`; `negotiate` for `initialize`. A version that is not registered is refused with an error value |
+| `propolis.acp.draft.v2` | DRAFT, NOT STABLE: ACP protocol version 2 of schema-v2.0.0-beta.9. Requiring it registers version 2 with `propolis.acp.versions` |
 | `propolis.mcp.revisions` | MCP revisions as data (2024-11-05 .. 2026-07-28): era (legacy `initialize` or modern per-request `_meta`), features, content types; `negotiate` |
 | `propolis.mcp.methods` | MCP method names per revision: side, request or notification, and which 2026-07-28 moved into InputRequiredResult |
 | `propolis.mcp.schema` | malli schemas for Tool, CallToolRequestParams/Result, Resource, ReadResourceResult, ContentBlock, initialize, server/discover, InputRequiredResult, capabilities; `schema-for` narrows a contract to one revision |
@@ -195,6 +248,11 @@ The suite finds every `*-test` ns under `test/`. Three test namespaces cover:
   official catalog;
 - the dependency guard rails, which allow only clojure + malli and forbid any
   hive-* or JSON-library require.
+
+`dev/acp_runtimes.cljc` runs the ACP version tests under babashka and
+ClojureScript; its docstring has the commands. `bin/acp-v2-upstream.sh <tag>`
+rewrites the version 2 goldens from a prerelease, and their diff is what that
+beta changes.
 
 ## Regenerating the TCK catalog
 

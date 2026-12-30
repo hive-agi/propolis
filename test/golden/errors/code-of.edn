@@ -10,6 +10,7 @@
  ":acp/auth-required" -32000,
  ":acp/request-cancelled" -32800,
  ":acp/resource-not-found" -32002,
+ ":acp/unsupported-protocol-version" -32022,
  ":jsonrpc/internal-error" -32603,
  ":jsonrpc/invalid-params" -32602,
  ":jsonrpc/invalid-request" -32600,

@@ -21,6 +21,20 @@ Both kits are licensed under the Apache License, Version 2.0
 Protocol facts (error codes, enum values, method names) follow:
   A2A 1.0 (a2a.proto v1.0.1, commit 3303592588e388e62e0f69f701af531d2f4e3991), Apache-2.0
   ACP protocol v1 (schema-v1.39.1), Apache-2.0
+  ACP protocol v2, prerelease (schema-v2.0.0-beta.9), Apache-2.0
+
+test/golden/acp-upstream/schema-v2.edn and meta-v2.edn are modified copies of
+schema.json and meta.json of the Agent Client Protocol, release
+schema-v2.0.0-beta.9:
+  https://github.com/agentclientprotocol/agent-client-protocol/releases/tag/schema-v2.0.0-beta.9
+  Copyright 2025 Zed Industries, Inc. and contributors
+  Licensed under the Apache License, Version 2.0; its text is in
+  LICENSES/Apache-2.0.txt.
+What was changed, by bin/acp-v2-upstream.sh: both files are converted from
+JSON to EDN and have a new header line. Of schema.json only the $defs, sorted
+by name, and the x-methods table are kept; the descriptions, the
+x-deserialize-* hints and x-docs-ignore are removed; the release name is
+added. The two files are test data and are not in the published jar.
 
 The paused proto->malli generator and the vendored a2a.proto live on branch
 wip/codegen-paused; they are not part of this tree.
@@ -34,8 +48,22 @@ schema of each dated revision, read from
     and docs/specification/2026-07-28/basic/versioning.mdx
 The specification is licensed Apache-2.0 (new contributions) / MIT (earlier
 contributions not yet relicensed); see that repository's LICENSE.
-test/golden/mcp/spec-examples-2026-07-28.edn holds the 44 official examples of
-schema/2026-07-28/examples/ at that commit, decoded to EDN.
+
+test/golden/mcp/spec-examples-2026-07-28.edn is a modified copy of 44 of the
+131 example files of that specification:
+  https://github.com/modelcontextprotocol/modelcontextprotocol/tree/450c57594cee209b626f2fa339f621eeb5caec3e/schema/2026-07-28/examples
+    (a commit after the tag 2026-07-28; two of the 44 differ from that tag or
+    are not in it)
+  Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
+  Licensed under the Apache License, Version 2.0, or, for contributions whose
+  authors have not agreed to the change of licence, under the MIT License.
+  Upstream does not mark which files are which, and examples from before the
+  change (2026-01-05) are among its sources, so both apply here. Its LICENSE
+  file at that commit, with both texts, is LICENSES/modelcontextprotocol.txt.
+What was changed: the 44 files are converted from JSON to EDN with keyword
+keys and joined into one map, keyed by "<Type>/<file name>", with a header
+comment. The values are the same. The file is test data and is not in the
+published jar.
 
 The :mcp rows of resources/propolis/conformance/tck-requirements.edn are the
 scenario ids of the official MCP conformance kit:
