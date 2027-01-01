@@ -1,5 +1,14 @@
 # propolis
 
+<!-- hive-badges -->
+
+[![Clojars Project](https://img.shields.io/clojars/v/io.github.hive-agi/propolis.svg)](https://clojars.org/io.github.hive-agi/propolis)
+[![cljdoc](https://cljdoc.org/badge/io.github.hive-agi/propolis)](https://cljdoc.org/d/io.github.hive-agi/propolis/CURRENT)
+[![release](https://github.com/hive-agi/propolis/actions/workflows/release.yml/badge.svg)](https://github.com/hive-agi/propolis/actions/workflows/release.yml)
+[![License: MIT + No Capture License 1.1](https://img.shields.io/badge/License-MITNC--1.1-blue.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+<!-- /hive-badges -->
+
 A small, protocol-neutral Clojure kernel for agent interoperability over
 **A2A 1.0** (Agent2Agent), **ACP v1** (Agent Client Protocol, schema-v1.39.1)
 and **MCP** (Model Context Protocol, revisions 2024-11-05 to 2026-07-28). It is pure
